@@ -8,135 +8,139 @@
       "domain": "06",
       "objective": "06.01",
       "title": "SELECT no es suficiente",
-      "stem": "A un grupo se le concede SELECT sobre analytics.gold.orders, pero sigue apareciendo PERMISSION_DENIED al consultarla. No hay máscaras ni restricciones adicionales. ¿Qué privilegios básicos faltan comprobar?",
+      "stem": "A Unity Catalog SQL query fails with `PERMISSION_DENIED: USE SCHEMA` even though the analyst group has SELECT on `prod.finance.invoices`. The SQL warehouse can be used by the group and no row policies are involved. Which grant sequence addresses the path-resolution issue without granting write permissions?",
       "options": [
-        "MODIFY sobre todas las tablas de analytics.",
-        "USE CATALOG sobre analytics y USE SCHEMA sobre analytics.gold.",
-        "OWNERSHIP sobre el metastore completo.",
-        "CREATE CATALOG sobre analytics."
+        "`GRANT USE CATALOG ON CATALOG prod` and `GRANT USE SCHEMA ON SCHEMA prod.finance` to the group.",
+        "`GRANT MODIFY ON TABLE prod.finance.invoices` with no other grants.",
+        "`GRANT CREATE TABLE ON SCHEMA prod.finance`, keeping USE SCHEMA revoked.",
+        "`GRANT MANAGE ON CATALOG prod` to every reader to bypass path checks."
       ],
-      "answer": "B",
-      "explanation": "Para acceder a objetos UC se requieren privilegios de navegación de catálogo y esquema, además del privilegio de operación correspondiente.",
+      "answer": "A",
+      "explanation": "Acceder a tablas bajo Unity Catalog requiere permisos de navegación en catálogo/esquema además del privilegio de lectura, evaluados para la identidad que ejecuta la consulta.",
       "whyWrong": [
-        "MODIFY permite escribir; no es requisito básico de SELECT.",
         "",
-        "No se necesita ser propietario del metastore para leer datos.",
-        "CREATE CATALOG es un privilegio de administración y no de lectura."
+        "MODIFY habilita escritura, no sustituye permisos de navegación de UC.",
+        "Crear objetos no equivale a consultar tablas existentes.",
+        "Eleva privilegios de administración innecesariamente y no es una política de mínimo privilegio."
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
-      "code": "GRANT USE CATALOG ON CATALOG analytics TO `readers`;\nGRANT USE SCHEMA ON SCHEMA analytics.gold TO `readers`;",
+      "code": "GRANT SELECT ON TABLE prod.finance.invoices TO `finance_readers`;\n-- Query: SELECT * FROM prod.finance.invoices;",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-045",
       "domain": "06",
       "objective": "06.02",
       "title": "Políticas ABAC por sensibilidad",
-      "stem": "Una empresa crea continuamente tablas con columnas identificadas con un governed tag sensible. Quiere aplicar máscaras de forma centralizada a todas las columnas etiquetadas dentro de un catálogo. ¿Qué opción encaja?",
+      "stem": "A governance team has 400 tables with columns classified by centrally managed governed tags. Masking must apply consistently to all tagged columns under one catalog, including tables added next month. Which TWO prerequisites are important for a scalable ABAC policy?",
       "options": [
-        "Conceder SELECT a todas las personas y confiar en que no verán datos sensibles.",
-        "Una etiqueta libre sin política, porque el texto del tag ejecuta automáticamente una máscara.",
-        "ABAC con política de column mask ligada al ámbito y condiciones de governed tags.",
-        "Copiar manualmente la misma función a cada notebook del equipo."
+        "Create an ABAC column-mask policy at the appropriate scope and associate it with the relevant governed-tag conditions.",
+        "Ensure stewardship/administration permissions for governing tags and assigning them to the intended columns.",
+        "Add a free-form ungoverned tag string and assume masking activates without a policy.",
+        "Grant SELECT on all PII columns to every user as a prerequisite for masking.",
+        "Use OPTIMIZE ZORDER BY(sensitivity) on every table to activate catalog policies."
       ],
-      "answer": "C",
-      "explanation": "ABAC puede administrar máscaras/filtros basados en governed tags y ámbitos, sujeto a requisitos de compute y permisos.",
+      "answer": "AB",
+      "explanation": "La seguridad a escala requiere tags gobernados correctamente aplicados y una política ABAC real en el ámbito adecuado. Deben controlarse permisos de asignación y modificación.",
       "whyWrong": [
-        "SELECT indiscriminado eleva exposición.",
-        "Etiquetar por sí mismo no impone una regla sin la política correspondiente.",
         "",
-        "Las máscaras en notebooks no protegen otros accesos."
+        "",
+        "Una etiqueta no es una máscara ejecutable y ABAC exige tags gobernados.",
+        "Conceder acceso indiscriminado no forma parte del requisito y expone datos.",
+        "El layout físico de los datos no habilita políticas ABAC."
       ],
-      "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/core-concepts",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/",
+      "code": "Catalog: prod\nGoverned tag: sensitivity=pii_high\nTarget columns: email, national_id, phone",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-046",
       "domain": "06",
       "objective": "06.03",
       "title": "Pseudonimización o anonimización",
-      "stem": "Se transforma email a SHA256 sin secreto, y se conserva el token para unir datasets. ¿Cómo debería clasificarse esta técnica?",
+      "stem": "A data lake replaces user_email with SHA256(lower(email)) without any secret, then exposes the deterministic hashes in a dataset. Two parties can correlate hashes across releases. How should the result be classified when assessing reidentification risk?",
       "options": [
-        "Encriptación con clave aleatoria que destruye toda correlación.",
-        "Anonimización irreversible garantizada para cualquier dataset.",
-        "Pseudonimización o hash identificable, con riesgo de reversión por diccionario o enlace entre registros.",
-        "Borrado físico de PII en todos los sistemas."
+        "As irreversibly anonymized by definition, because SHA256 output is 64 hex characters.",
+        "As potentially pseudonymized personal data, because deterministic, unsalted hashes can be guessed or linked to identity.",
+        "As automatically encrypted data with a secret key protected by Unity Catalog.",
+        "As non-personal data whenever the original email column is dropped, irrespective of context."
       ],
-      "answer": "C",
-      "explanation": "Un hash determinista de identificadores con bajo espacio de búsqueda puede reidentificarse, y el enlace entre datos sigue siendo posible.",
+      "answer": "B",
+      "explanation": "Hash de identificadores previsibles, sobre todo sin secreto, conserva riesgos de correlación y reidentificación. No es garantía automática de anonimización.",
       "whyWrong": [
-        "Hash sin secreto no es cifrado reversible con clave gestionada.",
-        "No existe garantía automática de anonimización por usar SHA256.",
+        "El tamaño de hash no impide ataques de diccionario con direcciones de correo previsibles.",
         "",
-        "La PII puede permanecer en otras fuentes o derivados."
+        "SHA256 sin clave no equivale a cifrado con secreto gestionado.",
+        "Puede existir identificación indirecta mediante enlace con otros datasets."
       ],
       "source": "https://docs.databricks.com/aws/en/security/privacy/",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "SELECT sha2(lower(email),256) AS user_key, amount\nFROM silver.transactions;",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-047",
       "domain": "06",
       "objective": "06.04",
       "title": "Mask en Gold, fuga en logs",
-      "stem": "El dashboard de Gold aplica masking correcto, pero los errores del Job imprimen payloads raw con teléfonos en los logs. ¿Qué control falta?",
+      "stem": "Gold tables apply UC column masking, but a scheduled job's exception handler writes full source payloads containing phone numbers to driver logs and exports rejected rows to an unprotected debugging bucket. An auditor asks whether Gold masking is sufficient. Which TWO changes address the exposed paths?",
       "options": [
-        "Deshabilitar las comprobaciones de calidad para que no haya errores.",
-        "Proteger y minimizar datos personales también en logs, Bronze, checkpoints, identidad del Job y exports.",
-        "Añadir otra máscara únicamente al dashboard ya protegido.",
-        "Aumentar la retención de logs sin restringir acceso."
+        "Redact or minimize sensitive values in logs and restrict access/retention to diagnostic output.",
+        "Replace the public debugging bucket with a governed quarantine destination and appropriate UC/cloud controls.",
+        "Keep logs unchanged because Gold masking applies automatically to Spark driver log strings.",
+        "Disable all expectations and retries so invalid data is never noticed.",
+        "Increase log retention indefinitely because more historical copies guarantee compliance."
       ],
-      "answer": "B",
-      "explanation": "PII puede filtrarse en rutas técnicas aun si las consultas Gold aplican máscaras; la protección debe cubrir el ciclo de vida completo.",
+      "answer": "AB",
+      "explanation": "Las máscaras de consulta no cubren automáticamente logs, checkpoints, exports ni rutas de cuarentena. El gobierno debe ser de extremo a extremo.",
       "whyWrong": [
-        "Eliminar validaciones empeora el control sin resolver privacidad.",
         "",
-        "Una máscara de UI no controla logs ni raw.",
-        "Más retención sin controles eleva exposición."
+        "",
+        "Políticas de consulta de Gold no reescriben mensajes de log ya emitidos.",
+        "Eliminar validación no soluciona la fuga y empeora el control.",
+        "Retener PII innecesaria sin control incrementa superficie de riesgo."
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "try:\n    validate(batch)\nexcept Exception as exc:\n    logger.error(\"Bad event: %s\", raw_payload)\n    upload_debug(raw_payload, public_debug_path)",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-048",
       "domain": "06",
       "objective": "06.05",
       "title": "DELETE y derecho de supresión",
-      "stem": "Tras DELETE en una tabla Delta, el usuario ya no aparece en SELECT actual. ¿Qué afirmación es válida para verificar el derecho al borrado?",
+      "stem": "A deletion request is fulfilled with `DELETE FROM prod.silver.customers WHERE customer_id=7`. The SELECT now shows zero matching rows. The Delta table uses deletion vectors, and historical data may exist in downstream exports and backups. Which statement is accurate for an audit report?",
       "options": [
-        "La supresión está completada automáticamente en todos los backups y exports.",
-        "Debe revisarse la purga de archivos/historial según retención, los deletion vectors si aplican y las réplicas o derivados.",
-        "VACUUM sin retención elimina de inmediato cualquier backup externo.",
-        "La operación TRUNCATE sobre Gold elimina también los datos fuente de Bronze por linaje."
+        "The user is completely erased from all persistent media because COUNT(*) is zero.",
+        "The logical deletion is confirmed in the current snapshot, but physical purge, retention and downstream copies must be verified separately.",
+        "A table DELETE automatically traverses Unity Catalog lineage and deletes matching rows in every derivative table.",
+        "VACUUM RETAIN 0 HOURS is always the fastest safe operation regardless of concurrent readers or history."
       ],
       "answer": "B",
-      "explanation": "El borrado lógico no garantiza eliminación física ni propagación a sistemas derivados; el proceso debe tener retención y evidencias de supresión.",
+      "explanation": "Borrado lógico e histórico físico son conceptos separados. Para eliminación completa hay que revisar DVs, operaciones de purge, retención y sistemas derivados.",
       "whyWrong": [
-        "SELECT actual no prueba ausencia en todas las copias.",
+        "La consulta actual no verifica físicamente archivos antiguos, backups ni exports.",
         "",
-        "VACUUM no gestiona backups externos y está sujeto a retención.",
-        "El linaje no ejecuta automáticamente borrados descendentes o ascendentes."
+        "El linaje no ejecuta automáticamente borrados en todos los derivados.",
+        "Una retención cero puede ser insegura y no cubre copias externas."
       ],
       "source": "https://docs.databricks.com/aws/en/delta/vacuum",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "DELETE FROM prod.silver.customers WHERE customer_id = 7;\nSELECT COUNT(*) FROM prod.silver.customers WHERE customer_id = 7;\n-- returns 0",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     }
   ]
 }
