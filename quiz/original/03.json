@@ -8,189 +8,193 @@
       "domain": "03",
       "objective": "03.01",
       "title": "JOIN con duplicación de importes",
-      "stem": "fact_orders tiene 100 compras. dim_customer contiene tres versiones históricas de algunos clientes. El JOIN solo por customer_id devuelve 138 filas. ¿Qué corrección preserva el grano de la tabla de hechos?",
+      "stem": "An engineer joins order facts at one row per order line with a Type 2 customer dimension. The initial result contains 1.8 million rows for 1.2 million order lines, and the SUM(net_amount) is overstated. Which SQL change fixes the cardinality without silently discarding valid order lines?",
       "options": [
-        "Unir por customer_id y la versión de la dimensión vigente a la fecha de cada pedido.",
-        "Incrementar spark.sql.shuffle.partitions para recuperar 100 filas.",
-        "Elegir el último registro de la dimensión independientemente de cuándo ocurrió el pedido.",
-        "Añadir DISTINCT al resultado, sin estudiar la razón de duplicación."
+        "Add `DISTINCT` to the final SELECT to remove the extra monetary values.",
+        "Join on customer_id and the SCD2 version whose effective interval contains the order timestamp.",
+        "Add `LIMIT 1200000` before the SUM, choosing arbitrary joined rows.",
+        "Increase shuffle partitions so each duplicated dimension row gets a different partition."
       ],
-      "answer": "A",
-      "explanation": "El grano del hecho exige seleccionar exactamente la versión SCD2 válida en el momento de cada compra; un join por clave sin intervalo multiplica filas.",
+      "answer": "B",
+      "explanation": "Cada línea de pedido debe unirse a una única versión de dimensión vigente a su fecha de negocio. La dimensión SCD2 tiene varias versiones por customer_id; sin predicado temporal multiplica los hechos.",
       "whyWrong": [
+        "DISTINCT sobre el resultado agregado no corrige multiplicación de importes antes del SUM.",
         "",
-        "El particionado Spark cambia rendimiento, no cardinalidad lógica.",
-        "La dimensión actual puede ser incorrecta para hechos históricos.",
-        "DISTINCT puede ocultar errores y eliminar compras legítimas."
+        "LIMIT no preserva selección histórica ni los hechos correctos.",
+        "El particionado físico no cambia la cardinalidad lógica."
       ],
-      "source": "https://docs.databricks.com/aws/en/transform/",
-      "code": "SELECT o.order_id, d.region\nFROM fact_orders o\nJOIN dim_customer d\n ON o.customer_id = d.customer_id\nAND o.order_date >= d.valid_from\nAND (o.order_date < d.valid_to OR d.valid_to IS NULL)",
+      "source": "https://docs.databricks.com/aws/en/ldp/cdc",
+      "code": "SELECT SUM(f.net_amount)\nFROM fact_order_line f\nJOIN dim_customer_scd2 d ON f.customer_id = d.customer_id;",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-023",
       "domain": "03",
       "objective": "03.01",
       "title": "Deduplicación con desempate reproducible",
-      "stem": "Tienes dos eventos de la misma orden con change_version=7 y distinto ingest_ts. ¿Qué orden debe definir row_number() para seleccionar una fila de manera determinista?",
+      "stem": "A quality rule selects the last three physical events plus the current event per customer, even when timestamps have irregular gaps. The current implementation uses RANGE and returns more than four events when several have close timestamps. Which TWO changes provide deterministic, row-based windows?",
       "options": [
-        "PARTITION BY order_id sin ORDER BY y confiar en el orden del fichero.",
-        "PARTITION BY order_id ORDER BY change_version DESC, ingest_ts DESC y una columna de desempate única si fuera necesario.",
-        "ORDER BY rand() para repartir uniformemente las filas.",
-        "PARTITION BY change_version y ORDER BY order_id."
+        "Use `rowsBetween(-3,0)` instead of `rangeBetween(-3,0)`.",
+        "Keep a stable tie-breaking field (e.g. event_id) in ORDER BY when event_ts can repeat.",
+        "Use `rangeBetween(-180,0)` because every window with 180 seconds contains four rows.",
+        "Replace the window with `groupBy('customer_id')` to preserve each event row.",
+        "Remove ORDER BY to let Spark follow input file arrival sequence."
       ],
-      "answer": "B",
-      "explanation": "row_number exige un orden total si los empates importan; version y timestamp por sí solos pueden seguir empatados, por lo que conviene incluir un identificador adicional.",
+      "answer": "AB",
+      "explanation": "ROWS define límites en número de filas; para que el resultado sea reproducible hay que ordenar de modo determinista los eventos dentro de cada customer_id.",
       "whyWrong": [
-        "El orden físico de Spark no es estable sin criterio.",
         "",
-        "rand() es no determinista.",
-        "La partición debe corresponder a la entidad deduplicada."
+        "",
+        "RANGE mide valores/tiempo, no garantiza un número fijo de filas.",
+        "groupBy colapsa filas y no entrega un rolling para cada evento.",
+        "Sin orden definido no existe selección de precedentes determinista."
       ],
-      "source": "https://docs.databricks.com/aws/en/transform/",
-      "code": "WITH ranked AS (\n SELECT *, row_number() OVER (\n PARTITION BY order_id\n ORDER BY change_version DESC, ingest_ts DESC, event_id DESC\n ) rn\n FROM bronze_orders\n)\nSELECT * EXCEPT(rn) FROM ranked WHERE rn=1",
+      "source": "https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.Window.rowsBetween.html",
+      "code": "w = Window.partitionBy(\"customer_id\").orderBy(\"event_ts\")\nresult = df.withColumn(\"rolling\", F.sum(\"amount\").over(w))",
       "difficulty": "hard",
-      "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-024",
       "domain": "03",
       "objective": "03.02",
       "title": "VARIANT no equivale a string",
-      "stem": "Una columna payload contiene texto JSON. Necesitas extraer order.id como entero y mantener soporte para propiedades no definidas originalmente. ¿Qué enfoque es adecuado?",
+      "stem": "A Delta table stores a STRING containing JSON. The new Silver schema requires `order_id` as BIGINT while retaining other nested fields in a flexible type. Which expression returns the typed field without treating the whole JSON as a fixed StructType?",
       "options": [
-        "Usar explode(payload) directamente sobre STRING sin parseo.",
-        "Convertir el JSON a CSV para acceder al campo anidado.",
-        "Aplicar parse_json(payload) para convertirlo a VARIANT y variant_get(...,'int') para extraer la ruta.",
-        "Eliminar todas las propiedades desconocidas antes de insertar en Bronze."
+        "`variant_get(parse_json(payload), '$.order.id', 'bigint')`",
+        "`get_json_object(payload,'$.order.id')` and assume it is already a BIGINT.",
+        "`explode(payload)` and select the first element.",
+        "`parse_json(payload).order.id` without any typed extraction or cast."
       ],
-      "answer": "C",
-      "explanation": "parse_json devuelve VARIANT y variant_get extrae un valor tipado mediante JSON path; evita tratar contenido semiestructurado como texto opaco.",
+      "answer": "A",
+      "explanation": "parse_json convierte una cadena JSON a VARIANT y variant_get extrae la ruta concreta en el tipo solicitado; otras propiedades siguen disponibles en el valor semiestructurado.",
       "whyWrong": [
-        "explode opera con colecciones, no con un STRING JSON arbitrario.",
-        "CSV no representa fielmente la jerarquía JSON.",
         "",
-        "Eliminar propiedades raw dificulta evolución de esquema."
+        "get_json_object devuelve STRING y necesita cast explícito; no cumple el requisito tal como está.",
+        "explode no procesa un STRING arbitrario como un documento JSON.",
+        "No garantiza la extracción tipada requerida con esta sintaxis tal como está escrita."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/variant_get",
-      "code": "SELECT variant_get(parse_json('{\"order\":{\"id\":42}}'),\n '$.order.id', 'int') AS id;",
+      "code": "payload = '{\"order\":{\"id\":1007,\"meta\":{\"fragile\":true}}}'\n-- Goal: typed order.id; preserve unrelated properties",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-025",
       "domain": "03",
       "objective": "03.02",
       "title": "Cast inválido en una ruta VARIANT",
-      "stem": "En un JSON, amount='unknown'. Quieres seguir procesando el lote y obtener NULL cuando esa propiedad no puede convertirse a DOUBLE. ¿Qué función se adapta mejor?",
+      "stem": "A VARIANT field `amount` sometimes contains numeric values and sometimes the string `unknown`. A query must return NULL for invalid numeric casts rather than fail the entire SQL statement. Which function is designed for this behavior?",
       "options": [
-        "parse_json(amount) para convertir automáticamente cualquier palabra en DOUBLE.",
-        "coalesce(payload, 0) sin extraer propiedad.",
-        "variant_get(payload, '$.amount','double') porque jamás genera error por cast inválido.",
-        "try_variant_get(payload, '$.amount','double') para tolerar valores no convertibles."
+        "`variant_get` because it always returns NULL on incompatible casts.",
+        "`try_variant_get` because conversion failures produce SQL NULL.",
+        "`from_json` because it accepts a VARIANT as its first argument without a schema.",
+        "`try_divide` because it validates VARIANT JSON paths."
       ],
-      "answer": "D",
-      "explanation": "try_variant_get retorna NULL cuando el cast solicitado no es posible, permitiendo una política posterior de validación/cuaren­t­ena.",
+      "answer": "B",
+      "explanation": "try_variant_get combina acceso a ruta VARIANT con la semántica tolerante de cast: devuelve NULL si la conversión solicitada no es posible.",
       "whyWrong": [
-        "parse_json espera JSON, no transforma palabras arbitrarias a números.",
-        "coalesce no navega ni tipa la ruta anidada.",
-        "variant_get puede producir un error de casteo ante tipos incompatibles.",
-        ""
+        "variant_get puede provocar error al convertir un tipo incompatible.",
+        "",
+        "from_json requiere una cadena JSON y definición adecuada de esquema, no es la operación presentada.",
+        "try_divide no navega rutas JSON ni extrae valores tipados."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/try_variant_get",
-      "code": "SELECT try_variant_get(parse_json('{\"amount\":\"unknown\"}'),\n '$.amount', 'double') AS amount;",
+      "code": "SELECT\n  -- replace ??? with safe typed extraction\n  ???(parse_json('{\"amount\":\"unknown\"}'), '$.amount', 'double')",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-026",
       "domain": "03",
       "objective": "03.03",
       "title": "ai_query en un proceso ETL",
-      "stem": "Un equipo usa ai_query para clasificar reclamaciones de clientes y almacenar una categoría. ¿Qué control es más importante antes de procesar millones de registros?",
+      "stem": "A team classifies 7 million product descriptions with ai_query. The model endpoint has a small QPS limit, expensive input tokens and occasionally returns free-form output. The Gold target requires a stable enum with an explicit unknown class. Which design is most robust?",
       "options": [
-        "Comprobar permisos al endpoint, coste por invocación, privacidad, esquema de respuesta y validación de resultados.",
-        "Ejecutar la función mediante VACUUM para disminuir tokens.",
-        "Sustituir todos los valores nulos por respuestas inventadas sin indicador.",
-        "Dar por hecho que la salida del modelo siempre es estable, precisa y gratuita."
+        "Call ai_query once per joined fact row without rate limits and trust every generated label.",
+        "Validate endpoint permissions and capacity, batch/deduplicate inputs where appropriate, enforce a response schema or allowed-label check, and quarantine invalid outputs.",
+        "Set spark.sql.shuffle.partitions=1 and assume endpoint output becomes deterministic.",
+        "Remove all audit identifiers from the pipeline because AI results never need reproducibility."
       ],
-      "answer": "A",
-      "explanation": "Las funciones de IA son llamadas a modelos, sujetas a permisos, costes y respuestas que deben validarse; para un pipeline de producción se definen contratos y métricas.",
+      "answer": "B",
+      "explanation": "ai_query invoca un endpoint de modelo. En producción hay que controlar QPS, costes, datos sensibles, salida permitida, fallos y reintentos, manteniendo trazabilidad.",
       "whyWrong": [
+        "Dispara llamadas duplicadas y acepta valores que violan el contrato de salida.",
         "",
-        "VACUUM no gestiona inferencias de LLM.",
-        "Inventar etiquetas sin trazabilidad falsea calidad.",
-        "Los modelos pueden variar y tienen costes."
+        "Paralelismo de Spark no convierte un modelo generativo en determinista.",
+        "La trazabilidad es necesaria para diagnóstico, calidad y costes."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_query",
-      "code": "SELECT ai_query('endpoint_autorizado', concat('Clasifica: ', text))\nFROM dev.silver.complaints;",
+      "code": "SELECT ai_query('my_endpt', concat('classify: ', description)) AS raw_label\nFROM silver.catalog;",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-027",
       "domain": "03",
       "objective": "03.04",
       "title": "Expectation con datos inválidos auditables",
-      "stem": "Un pipeline recibe 3% de pedidos con order_id NULL. Deben excluirse de Silver, pero el equipo de cumplimiento exige poder investigarlos. ¿Qué combinación es la más adecuada?",
+      "stem": "A pipeline validates incoming orders with an expectation and uses `ON VIOLATION DROP ROW`. The compliance team needs to investigate rejected records and see all malformed raw payloads later. Which TWO changes satisfy both requirements without admitting invalid rows into the validated Silver table?",
       "options": [
-        "EXPECT ... DROP ROW y eliminar Bronze para no guardar errores.",
-        "EXPECT sin política y asumir que retiene solo las filas válidas.",
-        "FAIL UPDATE en todos los flujos aunque exista una ruta de cuarentena autorizada.",
-        "EXPECT ... DROP ROW en Silver y conservar los inválidos en Bronze o cuarentena controlada."
+        "Keep a durable raw Bronze table with source file metadata and unmodified payload.",
+        "Build a parallel quarantine flow selecting invalid records with explicit handling of NULL predicates.",
+        "Change the expectation to WARN and assume invalid rows are automatically removed from Silver.",
+        "Remove original raw data immediately after successful Silver validation.",
+        "Execute VACUUM on Silver every minute to recover rejected rows."
       ],
-      "answer": "D",
-      "explanation": "DROP elimina registros inválidos del destino regulado; la conservación raw/cuaren­tena permite diagnosticar, reparar y demostrar las incidencias.",
+      "answer": "AB",
+      "explanation": "DROP protege el destino Silver, pero el rechazo no equivale automáticamente a una tabla de cuarentena. Conserva Bronze y construye explícitamente un flujo con datos inválidos y contexto.",
       "whyWrong": [
-        "Eliminar evidencia impide reparación y auditoría.",
-        "WARN conserva filas inválidas salvo otra transformación.",
-        "FAIL puede ser correcto en casos críticos, pero aquí se pide procesar válidos y retener rechazados.",
-        ""
+        "",
+        "",
+        "WARN registra incumplimiento, pero no descarta filas por sí mismo.",
+        "Impediría investigar rechazos y reproducciones.",
+        "VACUUM no es una cola de registros fallidos ni conserva rechazos."
       ],
-      "source": "https://docs.databricks.com/aws/en/ldp/expectations",
-      "code": "CREATE OR REFRESH STREAMING TABLE clean_orders(\n CONSTRAINT valid_id EXPECT (order_id IS NOT NULL)\n ON VIOLATION DROP ROW)\nAS SELECT * FROM STREAM(bronze_orders);",
+      "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
+      "code": "CREATE OR REFRESH STREAMING TABLE silver_valid (\n  CONSTRAINT valid_id EXPECT (order_id IS NOT NULL)\n  ON VIOLATION DROP ROW\n) AS SELECT * FROM STREAM(bronze_orders);",
       "difficulty": "hard",
-      "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-028",
       "domain": "03",
       "objective": "03.04",
       "title": "WARN, DROP y FAIL en Lakeflow",
-      "stem": "La regla amount>=0 se define con EXPECT sin ON VIOLATION. ¿Qué comportamiento debe esperarse por defecto?",
+      "stem": "A triggered Lakeflow pipeline contains two unrelated flows. Flow A uses `EXPECT (net_amount > 0) ON VIOLATION FAIL UPDATE` and receives a row with net_amount = -3; Flow B has no failed expectations. What happens according to the policy semantics?",
       "options": [
-        "Los registros que incumplen la regla pueden permanecer en salida y la métrica de calidad registra el incumplimiento.",
-        "Solo las filas inválidas se eliminan automáticamente.",
-        "Se crea automáticamente una tabla de cuarentena con todas las filas inválidas.",
-        "La actualización se detiene y revierte automáticamente."
+        "The entire workspace pipeline configuration is deleted.",
+        "The invalid row is silently discarded while both flows succeed.",
+        "Flow A fails due to the violated expectation; independent Flow B can still progress, subject to update orchestration.",
+        "Both flows necessarily roll back all previous successful source commits in UC."
       ],
-      "answer": "A",
-      "explanation": "La política por defecto es warn: mantiene filas e informa métricas de cumplimiento; DROP o FAIL requieren declararse.",
+      "answer": "C",
+      "explanation": "FAIL UPDATE detiene la actualización del flujo con filas inválidas; no implica que todos los flujos independientes tengan que deshacer operaciones de forma global.",
       "whyWrong": [
+        "Un error en una expectation no borra el recurso pipeline.",
+        "Eso describiría DROP ROW, no FAIL UPDATE.",
         "",
-        "DROP ROW no es el comportamiento por defecto.",
-        "La tabla de cuarentena debe diseñarse por separado.",
-        "FAIL UPDATE debe establecerse explícitamente."
+        "Los flujos independientes no comparten automáticamente un rollback global de transacciones."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "CONSTRAINT positive_amount EXPECT (net_amount > 0)\nON VIOLATION FAIL UPDATE",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     }
   ]
 }
