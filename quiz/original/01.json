@@ -12,17 +12,17 @@
       "code": "project/\n  databricks.yml\n  resources/ingestion_job.yml\n  src/order_etl/normalize.py\n  tests/test_normalize.py",
       "options": [
         "Place transformation code inside databricks.yml and reference it from every task.",
-        "Package the reusable Python logic under src/, test it with pytest, and define jobs and target-specific variables in bundle YAML.",
         "Keep a separate copy of normalize.py in each notebook and use Git branches as deployment parameters.",
-        "Upload the Python source to workspace notebooks at runtime and skip local unit tests."
+        "Upload the Python source to workspace notebooks at runtime and skip local unit tests.",
+        "Package the reusable Python logic under src/, test it with pytest, and define jobs and target-specific variables in bundle YAML."
       ],
-      "answer": "B",
+      "answer": "D",
       "explanation": "Separar módulo importable, tests y manifiesto de despliegue permite probar lógica sin workspace y promocionar una misma versión mediante targets sin modificar notebooks manualmente.",
       "whyWrong": [
         "Los Bundles describen recursos y configuración, no convierten automáticamente YAML en un módulo Python.",
-        "",
         "Las ramas de Git no eliminan la duplicación del código compartido.",
-        "Incumple los requisitos de CI independiente y pruebas reproducibles."
+        "Incumple los requisitos de CI independiente y pruebas reproducibles.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
@@ -38,18 +38,18 @@
       "stem": "A wheel is included in a Databricks bundle and the job succeeds in DEV. The PROD task runs on serverless and fails with ModuleNotFoundError for the wheel's package, although the wheel exists in the source repository. What is the most precise first check?",
       "code": "resources:\n  jobs:\n    daily_orders:\n      tasks:\n        - task_key: transform\n          python_wheel_task:\n            package_name: orders_etl\n            entry_point: run",
       "options": [
-        "Confirm that the wheel artifact is built, uploaded and declared as a task dependency for the PROD target and supported by its compute.",
-        "Grant SELECT to the wheel's source directory in Unity Catalog, without verifying any installed library.",
+        "Change the output Delta table to a catalog managed table.",
         "Add `%pip install spark` to a notebook unrelated to the wheel task.",
-        "Change the output Delta table to a catalog managed table."
+        "Grant SELECT to the wheel's source directory in Unity Catalog, without verifying any installed library.",
+        "Confirm that the wheel artifact is built, uploaded and declared as a task dependency for the PROD target and supported by its compute."
       ],
-      "answer": "A",
+      "answer": "D",
       "explanation": "Un wheel existente en Git no equivale a una dependencia instalada en el compute que ejecuta la task. Verifica build, artefactos, declaración de libraries, target e identidad de despliegue.",
       "whyWrong": [
-        "",
-        "Permisos UC aislados no confirman que el wheel se despliegue/instale en el task.",
+        "La propiedad de tabla no resuelve importaciones Python.",
         "No corrige la instalación del paquete ejecutado por python_wheel_task.",
-        "La propiedad de tabla no resuelve importaciones Python."
+        "Permisos UC aislados no confirman que el wheel se despliegue/instale en el task.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/library-dependencies",
       "difficulty": "hard",
@@ -67,16 +67,16 @@
       "options": [
         "Wrap fix_country inside a second Python UDF so Spark can parallelize twice.",
         "Replace it with `F.upper(F.trim(F.col('country')))` using Spark built-in expressions.",
-        "Call collect() and normalize all values on the driver.",
-        "Cache the UDF output in every microbatch before the first and only write."
+        "Cache the UDF output in every microbatch before the first and only write.",
+        "Call collect() and normalize all values on the driver."
       ],
       "answer": "B",
       "explanation": "Los operadores nativos admiten optimización y ejecución sin el cruce Python/JVM habitual de Python UDF; aquí existe equivalencia funcional directa.",
       "whyWrong": [
         "Añade otra capa Python en vez de eliminar la serialización.",
         "",
-        "collect devuelve datos al driver y puede agotar memoria.",
-        "Sin reutilización, cache puede añadir costes sin resolver overhead Python."
+        "Sin reutilización, cache puede añadir costes sin resolver overhead Python.",
+        "collect devuelve datos al driver y puede agotar memoria."
       ],
       "source": "https://docs.databricks.com/aws/en/udf/",
       "difficulty": "hard",
@@ -92,20 +92,20 @@
       "stem": "A production Auto Loader stream reads JSON files with an inferred schema. At 08:00 it encounters a newly introduced `discount_code` field. The reader uses `addNewColumns`, and the service restarts failed tasks using the same checkpoint and schema location. Which TWO behaviors should the engineer expect?",
       "code": "spark.readStream.format(\"cloudFiles\")\n .option(\"cloudFiles.format\",\"json\")\n .option(\"cloudFiles.schemaLocation\", schema_dir)\n .option(\"cloudFiles.schemaEvolutionMode\",\"addNewColumns\")\n .load(source_path)",
       "options": [
-        "The schema file can be updated with `discount_code`, and the query can fail with UnknownFieldException before recovery.",
-        "Auto Loader silently drops discount_code forever; an explicit DDL ALTER is the only supported recovery.",
-        "Deleting the checkpoint is required to add the new column.",
         "A managed restart can resume ingestion against the evolved schema while preserving source progress.",
-        "VACUUM the destination table to allow the new column to be parsed."
+        "Deleting the checkpoint is required to add the new column.",
+        "VACUUM the destination table to allow the new column to be parsed.",
+        "Auto Loader silently drops discount_code forever; an explicit DDL ALTER is the only supported recovery.",
+        "The schema file can be updated with `discount_code`, and the query can fail with UnknownFieldException before recovery."
       ],
-      "answer": "AD",
+      "answer": "AE",
       "explanation": "Con addNewColumns, Auto Loader actualiza schemaLocation y la consulta puede detenerse al detectar campos nuevos; Jobs puede reiniciar el stream conservando estado y aplicando el esquema ampliado.",
       "whyWrong": [
         "",
-        "addNewColumns intenta evolucionar el esquema; no está diseñado para omitir indefinidamente nuevas columnas.",
         "Perder el checkpoint puede provocar reprocesado y no es una condición necesaria.",
-        "",
-        "VACUUM no determina la evolución del esquema de lectura."
+        "VACUUM no determina la evolución del esquema de lectura.",
+        "addNewColumns intenta evolucionar el esquema; no está diseñado para omitir indefinidamente nuevas columnas.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
       "difficulty": "hard",
@@ -122,17 +122,17 @@
       "code": "def ingest():\n    return (raw.writeStream\n      .option(\"checkpointLocation\", checkpoint)\n      # trigger here\n      .toTable(\"bronze.events\"))",
       "options": [
         "Schedule the Job hourly and use `.trigger(availableNow=True)` before `toTable`.",
-        "Keep a 1-hour processing-time stream running continuously and wait for cluster auto-termination.",
+        "Use `.trigger(processingTime='0 seconds')` and stop manually after a fixed delay.",
         "Schedule hourly and create a unique checkpoint path for every execution.",
-        "Use `.trigger(processingTime='0 seconds')` and stop manually after a fixed delay."
+        "Keep a 1-hour processing-time stream running continuously and wait for cluster auto-termination."
       ],
       "answer": "A",
       "explanation": "AvailableNow consume los datos pendientes y termina. La planificación decide cuándo arrancar, mientras que el checkpoint duradero conserva el progreso entre ejecuciones.",
       "whyWrong": [
         "",
-        "El stream sigue vivo entre triggers y no satisface la exigencia de terminar tras procesar la entrada.",
+        "No garantiza procesar toda la entrada pendiente ni finalizar correctamente.",
         "Rompe la continuidad incremental y puede reproducir ficheros.",
-        "No garantiza procesar toda la entrada pendiente ni finalizar correctamente."
+        "El stream sigue vivo entre triggers y no satisface la exigencia de terminar tras procesar la entrada."
       ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/triggers",
       "difficulty": "hard",
@@ -175,18 +175,18 @@
       "stem": "A customer-change feed includes `(customer_id, commit_time, log_pos)`. Two updates share the same commit_time and arrive out of order. An AUTO CDC target stores Type 2 history and must apply events deterministically according to the source log. Which sequence expression is most appropriate?",
       "code": "customer_id  commit_time            log_pos    tier\n17           2026-11-10 10:00:00    109         Silver\n17           2026-11-10 10:00:00    111         Gold\n17           2026-11-10 10:00:00    110         Platinum",
       "options": [
-        "`sequence_by=col('commit_time')` because AUTO CDC always resolves ties in arrival order.",
-        "`sequence_by=struct('commit_time','log_pos')` to order ties by transaction position.",
         "`sequence_by=col('customer_id')` because the key also acts as a strictly increasing version.",
-        "`sequence_by=current_timestamp()` to capture the actual order each microbatch reads the events."
+        "`sequence_by=col('commit_time')` because AUTO CDC always resolves ties in arrival order.",
+        "`sequence_by=current_timestamp()` to capture the actual order each microbatch reads the events.",
+        "`sequence_by=struct('commit_time','log_pos')` to order ties by transaction position."
       ],
-      "answer": "B",
+      "answer": "D",
       "explanation": "La secuencia STRUCT ordena primero por tiempo y luego por log_pos, recuperando el orden transaccional aunque el microbatch observe 111 antes de 110.",
       "whyWrong": [
-        "Los empates en la primera clave no quedan ordenados determinísticamente por esta sola columna.",
-        "",
         "El customer_id permanece constante entre cambios de una misma entidad.",
-        "El orden de llegada puede diferir del orden de origen."
+        "Los empates en la primera clave no quedan ordenados determinísticamente por esta sola columna.",
+        "El orden de llegada puede diferir del orden de origen.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/cdc",
       "difficulty": "hard",
@@ -202,18 +202,18 @@
       "stem": "A company uses Lakeflow Pipelines to maintain streaming Bronze, validated Silver, and SCD2 customer dimensions. The current implementation manually schedules Python foreachBatch tasks for every table. The requirements emphasize declarative dependencies, monitored expectations, and automated CDC ordering. Which redesign removes the most custom operational logic?",
       "code": "raw_files -> bronze_events -> silver_valid\n                       -> customer_history (SCD2)",
       "options": [
+        "Run OPTIMIZE only on Bronze; it builds downstream Silver and SCD2 automatically.",
         "Use streaming tables, expectations, and AUTO CDC flows declared in Lakeflow Pipelines.",
         "Replace the entire DAG with a single SQL Warehouse SELECT without maintaining targets.",
-        "Use a Python foreachBatch sink for each dependent table while retaining manual checkpoint logic.",
-        "Run OPTIMIZE only on Bronze; it builds downstream Silver and SCD2 automatically."
+        "Use a Python foreachBatch sink for each dependent table while retaining manual checkpoint logic."
       ],
-      "answer": "A",
+      "answer": "B",
       "explanation": "Lakeflow Pipelines ofrece semántica declarativa para dependencias, streaming tables, expectativas y AUTO CDC. Las operaciones personalizadas pueden mantenerse donde sean necesarias, no por obligación.",
       "whyWrong": [
+        "OPTIMIZE cambia el layout físico, no crea datasets dependientes.",
         "",
         "Una consulta aislada no implementa automáticamente CDC, validación y orquestación.",
-        "Reproduce la carga operativa que se intenta eliminar.",
-        "OPTIMIZE cambia el layout físico, no crea datasets dependientes."
+        "Reproduce la carga operativa que se intenta eliminar."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/concepts",
       "difficulty": "hard",
@@ -229,18 +229,18 @@
       "stem": "A For each task receives `['north','south','west']` and runs notebook `process_region`. Its concurrency is set to two. The nested notebook receives `region={{input}}`. Which statement about task execution is accurate?",
       "code": "For each:\n  inputs: '[\"north\",\"south\",\"west\"]'\n  concurrency: 2\n  nested_task:\n    notebook_task:\n      base_parameters: {region: \"{{input}}\"}",
       "options": [
-        "Only two of the three regions ever run because concurrency is two.",
-        "Three nested task executions are created, with no more than two running concurrently.",
         "The region values must be known at workspace deployment time to form three fixed tasks.",
-        "For each is a data-quality expectation and never runs notebooks."
+        "For each is a data-quality expectation and never runs notebooks.",
+        "Only two of the three regions ever run because concurrency is two.",
+        "Three nested task executions are created, with no more than two running concurrently."
       ],
-      "answer": "B",
+      "answer": "D",
       "explanation": "For each admite una colección de entradas y configura cuántas iteraciones se solapan; tres elementos siguen generando tres ejecuciones.",
       "whyWrong": [
-        "Concurrency limita el número simultáneo, no el total de iteraciones.",
-        "",
         "For each acepta listas suministradas a la ejecución.",
-        "For each es una construcción de orquestación de Jobs."
+        "For each es una construcción de orquestación de Jobs.",
+        "Concurrency limita el número simultáneo, no el total de iteraciones.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/jobs/for-each",
       "difficulty": "hard",
@@ -256,20 +256,20 @@
       "stem": "A notebook installs a Python dependency with a native library. It passes on classic job compute but fails on serverless. The package and version are identical. Which TWO actions are justified before changing production architecture?",
       "code": "%pip install example_engine==2.4\n# succeeds on a classic compute image\n# fails to import a native shared library on serverless",
       "options": [
-        "Check serverless supported dependency installation methods and compatible environment/runtime.",
-        "Assume a bigger serverless worker fixes missing shared-library dependencies.",
         "Recheck the wheel's platform/ABI compatibility with the actual serverless runtime.",
-        "Disable Unity Catalog globally because all native libraries require it.",
-        "Remove version pinning so every run installs an arbitrary latest release."
+        "Remove version pinning so every run installs an arbitrary latest release.",
+        "Assume a bigger serverless worker fixes missing shared-library dependencies.",
+        "Check serverless supported dependency installation methods and compatible environment/runtime.",
+        "Disable Unity Catalog globally because all native libraries require it."
       ],
-      "answer": "AC",
+      "answer": "AD",
       "explanation": "La compatibilidad depende de plataforma, ABI, runtime y mecanismos de instalación. Se deben verificar antes de cambiar tipo de compute o rediseñar el paquete.",
       "whyWrong": [
         "",
+        "Empeora reproducibilidad y no garantiza resolver compatibilidad binaria.",
         "Una librería ausente o incompatible no se resuelve simplemente con más memoria.",
         "",
-        "Desactivar UC no es una solución genérica ni segura para dependencias nativas.",
-        "Empeora reproducibilidad y no garantiza resolver compatibilidad binaria."
+        "Desactivar UC no es una solución genérica ni segura para dependencias nativas."
       ],
       "source": "https://docs.databricks.com/aws/en/compute/serverless/dependencies",
       "difficulty": "hard",
@@ -285,18 +285,18 @@
       "stem": "A test compares the DataFrame schema with an expected StructType. A schema change makes `customer_id` nullable even though production logic requires NOT NULL, but the original assertion still passes. Which assertion flags the regression?",
       "code": "from pyspark.testing.utils import assertSchemaEqual\nassertSchemaEqual(actual_df.schema, expected_schema)",
       "options": [
-        "`assertSchemaEqual(actual_df.schema, expected_schema, ignoreNullable=False)`",
-        "`assertDataFrameEqual(actual_df, actual_df)`",
+        "`actual_df.count() == expected_df.count()`",
         "`assertSchemaEqual(actual_df.schema, expected_schema, ignoreNullable=True)`",
-        "`actual_df.count() == expected_df.count()`"
+        "`assertDataFrameEqual(actual_df, actual_df)`",
+        "`assertSchemaEqual(actual_df.schema, expected_schema, ignoreNullable=False)`"
       ],
-      "answer": "A",
+      "answer": "D",
       "explanation": "En versiones de PySpark que ofrecen ignoreNullable, desactivarlo obliga a comparar los flags nullable; por eso un cambio de contrato dispara el test.",
       "whyWrong": [
-        "",
-        "La comparación de un dataset consigo mismo no detecta discrepancias contra contrato.",
+        "El número de filas no evalúa los metadatos de esquema.",
         "Ignora deliberadamente la nulabilidad que hay que verificar.",
-        "El número de filas no evalúa los metadatos de esquema."
+        "La comparación de un dataset consigo mismo no detecta discrepancias contra contrato.",
+        ""
       ],
       "source": "https://spark.apache.org/docs/latest/api/python/reference/pyspark.testing/api/pyspark.testing.assertSchemaEqual.html",
       "difficulty": "hard",
@@ -312,17 +312,17 @@
       "stem": "A stateful aggregation uses a 10-minute watermark and 5-minute tumbling windows. The maximum event timestamp seen by the query progresses from 10:00 to 10:20, although the wall clock is 11:00. Which interpretation is consistent with watermark semantics?",
       "code": "events.withWatermark(\"event_ts\",\"10 minutes\")\n  .groupBy(window(\"event_ts\",\"5 minutes\"))\n  .count()",
       "options": [
-        "The watermark is derived from the observed maximum event time and allowed delay; window finalization follows operator semantics.",
-        "The watermark is always wall-clock 10:50 because the server clock is 11:00.",
         "Events older than exactly 10 minutes from their ingestion timestamp must be dropped.",
+        "The watermark is always wall-clock 10:50 because the server clock is 11:00.",
+        "The watermark is derived from the observed maximum event time and allowed delay; window finalization follows operator semantics.",
         "Setting a watermark guarantees global ordering of all records before aggregation."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "El watermark representa progreso de tiempo de evento, no el reloj. Su avance e impacto en ventanas depende del máximo event-time observado y la operación stateful.",
       "whyWrong": [
-        "",
-        "Watermark no se define como hora de pared menos tolerancia.",
         "La antigüedad de recepción no es la referencia universal.",
+        "Watermark no se define como hora de pared menos tolerancia.",
+        "",
         "Watermark no ordena eventos globalmente."
       ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/watermarks",
@@ -339,20 +339,20 @@
       "stem": "A foreachBatch function POSTs a microbatch to an external invoicing API. The API responds 200, but the driver dies before Spark records the batch as completed. After restart the API receives the same batch again. Which TWO design practices limit duplicate business effects?",
       "code": "def send(batch_df, batch_id):\n    external_api.post(convert(batch_df))\nquery = source.writeStream.foreachBatch(send).start()",
       "options": [
-        "Include a stable idempotency key derived from batch_id or a business event ID in the API request.",
-        "Make the receiver deduplicate committed keys or support upsert semantics.",
-        "Generate a new UUID on each retry to force uniqueness.",
         "Delete Spark checkpoint on every restart.",
-        "Assume HTTP 200 automatically commits the Structured Streaming checkpoint."
+        "Make the receiver deduplicate committed keys or support upsert semantics.",
+        "Include a stable idempotency key derived from batch_id or a business event ID in the API request.",
+        "Assume HTTP 200 automatically commits the Structured Streaming checkpoint.",
+        "Generate a new UUID on each retry to force uniqueness."
       ],
-      "answer": "AB",
+      "answer": "BC",
       "explanation": "foreachBatch da al menos una vez para efectos externos; idempotency key persistente y una API idempotente permiten tolerar reintentos del mismo lote.",
       "whyWrong": [
-        "",
-        "",
-        "Una clave distinta por reintento impide reconocer la misma operación lógica.",
         "Puede provocar más reprocesamientos sin resolver efectos externos.",
-        "No existe una transacción atómica entre el servidor HTTP y checkpoint Spark."
+        "",
+        "",
+        "No existe una transacción atómica entre el servidor HTTP y checkpoint Spark.",
+        "Una clave distinta por reintento impide reconocer la misma operación lógica."
       ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/foreach",
       "difficulty": "hard",
@@ -369,17 +369,17 @@
       "code": "SELECT f.order_id, d.region\nFROM fact_orders f JOIN dim_customer d\nON f.customer_id = d.customer_id\n-- add temporal predicate",
       "options": [
         "`AND f.order_ts >= d.__START_AT AND (f.order_ts < d.__END_AT OR d.__END_AT IS NULL)`",
-        "`AND d.__END_AT IS NULL` because only current dimension rows should be used.",
+        "No temporal predicate is necessary when customer_id is unique in the source.",
         "`AND f.order_ts = d.__START_AT` because facts always occur at version creation.",
-        "No temporal predicate is necessary when customer_id is unique in the source."
+        "`AND d.__END_AT IS NULL` because only current dimension rows should be used."
       ],
       "answer": "A",
       "explanation": "Un join as-of selecciona la versión cuyo intervalo [START_AT, END_AT) contiene la fecha del hecho. Se supone que la secuencia SCD2 codifica tiempos compatibles con order_ts.",
       "whyWrong": [
         "",
-        "Se perdería la versión histórica que correspondía en marzo.",
+        "SCD2 mantiene varias filas por clave de negocio.",
         "El hecho puede ocurrir en cualquier instante del intervalo de vigencia.",
-        "SCD2 mantiene varias filas por clave de negocio."
+        "Se perdería la versión histórica que correspondía en marzo."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/cdc",
       "difficulty": "hard",
