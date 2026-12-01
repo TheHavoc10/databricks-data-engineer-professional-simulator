@@ -48,12 +48,16 @@ jobs:
           for n in 01 02 03 04 05 06 07 08 09; do test -s "academy/$n.js" || { echo "Falta la lección de bloque $n"; exit 1; }; done
           cp -R academy _site/academy
           test -s quiz/questions.js || { echo 'Falta questions.js'; exit 1; }
-          test -s quiz/original.js || { echo 'Falta original.js'; exit 1; }
+          test -s quiz/simulator-v3.js || { echo 'Falta simulator-v3.js'; exit 1; }
+          node --check quiz/simulator-v3.js
+          for n in 01 02 03; do test -s "quiz/advanced/$n.json" || { echo "Falta banco avanzado $n"; exit 1; }; done
+          test -s quiz/pdf-aportado.json || { echo 'Falta banco PDF'; exit 1; }
           test -s quiz/original.css || { echo 'Falta original.css'; exit 1; }
           for n in 01 02 03 04 05 06 07 08 09; do test -s "quiz/original/$n.json" || { echo "Falta bloque original $n"; exit 1; }; done
           for bank in practica-2025.json simulacro-1-2025.json simulacro-2-2025.json; do test -s "quiz/candidatos/$bank" || { echo "Falta banco $bank"; exit 1; }; done
           cp -R quiz _site/quiz
           python quiz/validate_questions.py
+          python quiz/validate_all.py
           touch _site/.nojekyll
           python - <<'PY'
           from pathlib import Path
@@ -63,7 +67,7 @@ jobs:
           assert 'academy/academy-ui.js' in page
           assert 'academy/masterclass.js' in page
           assert 'quiz/questions.js' in page and 'quiz/questions.css' in page
-          assert 'quiz/original.js' in page and 'quiz/original.css' in page
+          assert 'quiz/simulator-v3.js' in page and 'quiz/original.css' in page
           assert len(list(Path('_site/quiz/original').glob('[0-9][0-9].json'))) == 9
           assert 'academy/labs-a.js' in page and 'academy/labs-b.js' in page
           assert len(list(Path('_site/academy').glob('[0-9][0-9].js'))) == 9
