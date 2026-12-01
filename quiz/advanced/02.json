@@ -1,0 +1,404 @@
+{
+ "name": "Escenarios avanzados originales",
+ "batch": 2,
+ "questions": [
+  {
+   "id": "AV-016",
+   "objective": "04.01",
+   "domain": "04",
+   "title": "All-purpose usage and missing cluster configurations",
+   "stem": "An engineering team sees more all-purpose spend than cluster inventory entries. Some expensive clusters were deleted after use. Which strategy best preserves complete billing results?",
+   "code": "",
+   "options": [
+    "Start from system.compute.clusters and INNER JOIN billing usage",
+    "Start from system.billing.usage, filter the all-purpose product, aggregate by cluster_id, LEFT JOIN available compute metadata",
+    "Estimate cost as count(*) on cluster configuration records",
+    "Use system.compute.warehouse_events for every all-purpose cluster"
+   ],
+   "answer": "B",
+   "explanation": "Partir de la tabla de facturación y unir opcionalmente los metadatos conserva clusters sin configuración disponible.",
+   "whyWrong": [
+    "Perderías registros sin configuración coincidente.",
+    "",
+    "Un inventario no mide DBU ni tiempo de uso.",
+    "Los eventos de SQL warehouse no sustituyen billing del cómputo all-purpose."
+   ],
+   "source": "https://docs.databricks.com/aws/en/admin/system-tables/billing",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-017",
+   "objective": "04.01",
+   "domain": "04",
+   "title": "Which two sources reveal actual compute cost and runtime?",
+   "stem": "An account administrator needs billable usage by cluster and evidence of how long driver nodes stayed active. Choose TWO suitable system tables.",
+   "code": "",
+   "options": [
+    "system.compute.node_timeline for node and driver intervals",
+    "system.billing.usage for billable usage quantities and cluster metadata",
+    "system.information_schema.tables for every driver uptime interval",
+    "system.lakeflow.pipeline_expectations as the definitive compute billing source",
+    "system.compute.warehouse_events to determine all-purpose cluster driver lifetime"
+   ],
+   "answer": "AB",
+   "explanation": "Billing usage y node_timeline ofrecen perspectivas complementarias de unidades facturables y presencia de nodos.",
+   "whyWrong": [
+    "",
+    "",
+    "El catálogo lógico no guarda intervalos de ejecución.",
+    "Expectations mide calidad, no DBUs de clusters.",
+    "Warehouse events no es la fuente apropiada de nodos all-purpose."
+   ],
+   "source": "https://docs.databricks.com/aws/en/admin/system-tables/compute",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-018",
+   "objective": "04.03",
+   "domain": "04",
+   "title": "Quality failures by expectation",
+   "stem": "A pipeline dashboard must group the count of expectation failures by update and constraint name. Which event-log path should be analyzed?",
+   "code": "",
+   "options": [
+    "Only `details.flow_progress.metrics.output_records_dropped` for every named constraint",
+    "`flow_progress` events with `details.flow_progress.data_quality.expectations` and update IDs",
+    "The number of Delta files under Gold as an estimate of invalid rows",
+    "Job schedule metadata without reading pipeline progress"
+   ],
+   "answer": "B",
+   "explanation": "Las métricas de calidad del event log permiten desagregar reglas en el contexto de la actualización correspondiente.",
+   "whyWrong": [
+    "Es una métrica agregada y no aporta nombres de reglas.",
+    "",
+    "El layout físico no mide violaciones de calidad.",
+    "No contiene desglose por expectativa."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/monitor-event-logs",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-019",
+   "objective": "04.04",
+   "domain": "04",
+   "title": "Alert with consecutive-day requirement",
+   "stem": "A SQL alert should fire only when daily quality metric < 80 for each of the last three completed days, not merely one day. Which check is the correct final predicate if exactly three daily rows have been selected?",
+   "code": "WITH latest AS (\n SELECT day, avg_metric\n FROM daily_metrics WHERE day < current_date()\n ORDER BY day DESC LIMIT 3\n)\nSELECT MAX(avg_metric) AS max_metric, COUNT(*) AS n FROM latest;",
+   "options": [
+    "MIN(avg_metric) < 80",
+    "MAX(avg_metric) < 80 AND COUNT(*) = 3",
+    "AVG(avg_metric) < 80",
+    "COUNT(*) > 0"
+   ],
+   "answer": "B",
+   "explanation": "Si el máximo de los tres valores está por debajo de 80, todos incumplen. COUNT(*)=3 evita disparos por días ausentes.",
+   "whyWrong": [
+    "MIN detecta un solo día bajo el umbral.",
+    "",
+    "Una media puede ocultar un día por encima.",
+    "No evalúa el valor de calidad."
+   ],
+   "source": "https://docs.databricks.com/aws/en/sql/user/alerts/",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-020",
+   "objective": "04.04",
+   "domain": "04",
+   "title": "Duration warning versus failure",
+   "stem": "A daily job must notify its owner if elapsed time exceeds 75 minutes even if the run later succeeds. Another job must notify as soon as it starts. Which TWO events fit?",
+   "code": "",
+   "options": [
+    "Duration warning configured at 75 minutes",
+    "Only job failure notification",
+    "Job success notification",
+    "Start notification for the second job",
+    "Task retry count greater than two as the sole trigger"
+   ],
+   "answer": "AD",
+   "explanation": "Una advertencia por duración detecta que se supera el umbral; la notificación de inicio sirve al segundo workflow.",
+   "whyWrong": [
+    "",
+    "No se emite si termina correctamente fuera del SLA.",
+    "Se emite al final, no cuando se supera el umbral.",
+    "",
+    "No representa inicio ni superación de duración."
+   ],
+   "source": "https://docs.databricks.com/aws/en/sql/user/alerts/",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-021",
+   "objective": "05.01",
+   "domain": "05",
+   "title": "Predictive Optimization observability",
+   "stem": "A UC managed table is managed by Predictive Optimization. Before deleting scheduled OPTIMIZE and VACUUM jobs, where can the engineer verify that managed operations are actually running?",
+   "code": "",
+   "options": [
+    "system.storage.predictive_optimization_operations_history",
+    "system.billing.list_prices only",
+    "DESCRIBE HISTORY alone proves that VACUUM always ran successfully",
+    "Count files in DBFS FileStore to infer managed operations"
+   ],
+   "answer": "A",
+   "explanation": "La tabla de sistema de predictive optimization registra operaciones realizadas y su resultado, ayudando a verificar cobertura.",
+   "whyWrong": [
+    "",
+    "Muestra tarifas, no el histórico de mantenimiento.",
+    "No garantiza por sí solo todos los detalles operativos.",
+    "Es una ruta ajena al mantenimiento gobernado de la tabla."
+   ],
+   "source": "https://docs.databricks.com/aws/en/admin/system-tables/predictive-optimization",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-022",
+   "objective": "05.02",
+   "domain": "05",
+   "title": "Point deletes and deletion vectors",
+   "stem": "A 2 TB Delta table receives many targeted DELETE operations that currently rewrite large Parquet files. What feature can reduce write amplification at delete time?",
+   "code": "",
+   "options": [
+    "Deletion vectors when compatible, storing logical row-removal indicators",
+    "Disabling Delta transactions for DELETE",
+    "Running VACUUM after every deleted row",
+    "Converting the table to CSV for row-addressable deletes"
+   ],
+   "answer": "A",
+   "explanation": "Los deletion vectors separan el borrado lógico de algunas reescrituras físicas, reduciendo IO por operaciones fila-a-fila.",
+   "whyWrong": [
+    "",
+    "Sacrificaría garantías transaccionales y no es una opción.",
+    "VACUUM limpia archivos históricos, no evita amplificación de escritura del DELETE.",
+    "CSV no ofrece DML transaccional equivalente."
+   ],
+   "source": "https://docs.databricks.com/aws/en/delta/deletion-vectors",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-023",
+   "objective": "06.05",
+   "domain": "06",
+   "title": "Physically purge data behind deletion vectors",
+   "stem": "An audited deletion request removed a user logically, but the Delta table still retains old files with deletion vectors. Which sequence addresses physical purge while respecting retention?",
+   "code": "REORG TABLE dev.silver.consent APPLY (PURGE);\n-- Tras retención y comprobaciones:\nVACUUM dev.silver.consent;",
+   "options": [
+    "VACUUM RETAIN 0 HOURS immediately, without file rewrite",
+    "REORG TABLE ... APPLY (PURGE) followed by VACUUM after the required retention period",
+    "CACHE TABLE followed by CLEAR CACHE",
+    "Only DESCRIBE HISTORY to hide the old version"
+   ],
+   "answer": "B",
+   "explanation": "REORG APPLY(PURGE) materializa los cambios en nuevos archivos; VACUUM retira archivos antiguos cuando corresponde.",
+   "whyWrong": [
+    "No es una recomendación segura y no garantiza purgar filas marcadas en archivos activos.",
+    "",
+    "El cache no reescribe los archivos físicos subyacentes.",
+    "Consultar historial no elimina archivos."
+   ],
+   "source": "https://docs.databricks.com/aws/en/delta/vacuum",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-024",
+   "objective": "05.06",
+   "domain": "05",
+   "title": "Auto liquid clustering versus explicit keys",
+   "stem": "Clickstream filter predicates change monthly while a sales-summary table has used only sale_date filters for years. Both are compatible with liquid clustering. Which configuration is a sensible initial design?",
+   "code": "",
+   "options": [
+    "Explicitly cluster clickstream on sale_date and auto-cluster the sales table",
+    "Use CLUSTER BY AUTO for clickstream and CLUSTER BY(sale_date) for stable summaries",
+    "Partition clickstream by 50 million user_id values",
+    "Apply ZORDER to liquid-clustered tables after every commit"
+   ],
+   "answer": "B",
+   "explanation": "Auto clustering puede adaptarse a patrones cambiantes; claves explícitas son predecibles cuando los filtros permanecen estables.",
+   "whyWrong": [
+    "Invierte la relación entre estabilidad de patrones y política de clustering.",
+    "",
+    "Provoca explosión de particiones.",
+    "No se combina ZORDER con liquid clustering."
+   ],
+   "source": "https://docs.databricks.com/aws/en/delta/clustering",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-025",
+   "objective": "05.05",
+   "domain": "05",
+   "title": "Find upstream amplification in Query Profile",
+   "stem": "A HashAggregate has the largest elapsed time. The preceding join emits 400 times as many rows as the two source cardinalities would suggest. What diagnosis is most useful?",
+   "code": "",
+   "options": [
+    "Focus only on HashAggregate because its time share proves it caused the issue",
+    "Inspect join cardinality and non-equi joins or CartesianProduct before tuning the aggregate",
+    "Increase Photon cache size without reviewing the query",
+    "Replace each SQL column with VARIANT for dynamic optimization"
+   ],
+   "answer": "B",
+   "explanation": "Un join que multiplica filas obliga al agregado a procesar trabajo inflado; corrige la causa y mide de nuevo.",
+   "whyWrong": [
+    "El nodo caro puede ser víctima de un operador anterior.",
+    "",
+    "No corrige una multiplicación lógica de filas.",
+    "VARIANT no arregla cardinalidad de join."
+   ],
+   "source": "https://docs.databricks.com/aws/en/sql/user/queries/query-profile",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-026",
+   "objective": "05.03",
+   "domain": "05",
+   "title": "Result cache versus disk cache",
+   "stem": "Repeated SQL queries on a large Delta table become faster after data has been read from cloud storage once. The warehouse's disk cache is active. What does it typically cache?",
+   "code": "",
+   "options": [
+    "The full final rows for every parameter combination",
+    "Local copies of recently accessed remote file data on compute disks",
+    "Permanent replacement Parquet files in the cloud object store",
+    "The entire Spark shuffle DAG as an immutable object"
+   ],
+   "answer": "B",
+   "explanation": "Disk cache almacena datos de archivos leídos en almacenamiento local del compute para reutilización sin el mismo acceso remoto.",
+   "whyWrong": [
+    "Eso describe un cache de resultados, no disk cache.",
+    "",
+    "El cache no reemplaza los archivos de origen.",
+    "No es el mecanismo principal de disk caching."
+   ],
+   "source": "https://docs.databricks.com/aws/en/optimizations/disk-cache",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-027",
+   "objective": "06.01",
+   "domain": "06",
+   "title": "Table SELECT and parent privileges",
+   "stem": "A user has CAN USE on a SQL warehouse and SELECT on catalog.schema.orders but no other grants. What additional rights does Unity Catalog need to resolve the full object path?",
+   "code": "",
+   "options": [
+    "USE CATALOG on the catalog and USE SCHEMA on the schema",
+    "MANAGE on the entire catalog",
+    "MODIFY on orders",
+    "SELECT on system.billing.usage"
+   ],
+   "answer": "A",
+   "explanation": "Los derechos de navegación UC se verifican junto con SELECT; conceder SELECT en la tabla no sube los grants a los objetos padres.",
+   "whyWrong": [
+    "",
+    "MANAGE es administración, no requisito de lectura.",
+    "MODIFY habilita escritura, no navegación.",
+    "Una tabla del sistema no concede acceso a otros catálogos."
+   ],
+   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-028",
+   "objective": "06.02",
+   "domain": "06",
+   "title": "ABAC scalable row filters",
+   "stem": "A retail group wants the same department-based row filtering policy on new tables that carry a governed tag, without editing every table as it is created. Which approach is appropriate?",
+   "code": "",
+   "options": [
+    "Attach a row filter manually to each table and treat it as centrally scalable",
+    "Configure an ABAC policy at the right scope based on governed tags and a reusable membership-checking function",
+    "Mask department values as NULL and assume every downstream query filters them out",
+    "Grant SELECT to all users and depend on dashboard controls"
+   ],
+   "answer": "B",
+   "explanation": "ABAC permite aplicar filtros según clasificación y ámbito, incluyendo tablas nuevas correctamente etiquetadas.",
+   "whyWrong": [
+    "Funciona pero exige mantenimiento por objeto.",
+    "",
+    "Una máscara de columna no impide automáticamente visualizar filas no autorizadas.",
+    "No aplica seguridad de datos a nivel gobernado."
+   ],
+   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-029",
+   "objective": "06.04",
+   "domain": "06",
+   "title": "Protect PII through the medallion path: choose two",
+   "stem": "A pipeline stores raw PII in Bronze and Silver, while Gold must physically omit direct identifiers. Developers with read access to raw layers must not see PII in plaintext. Choose TWO complementary controls.",
+   "code": "",
+   "options": [
+    "Apply appropriate UC column masks/ABAC policies to sensitive Bronze and Silver columns",
+    "Mask only Gold queries and leave earlier tables unrestricted",
+    "Drop PII from Gold data during transformation so it is absent from stored Gold files",
+    "Place SSNs in unprotected notebook error messages to simplify triage",
+    "Only hash emails with unsalted SHA256 and call the dataset irreversibly anonymous"
+   ],
+   "answer": "AC",
+   "explanation": "El control de consulta debe cubrir las capas que contienen PII y la minimización física de Gold debe ocurrir antes de escribir.",
+   "whyWrong": [
+    "",
+    "Las capas raw seguirían exponiendo PII.",
+    "",
+    "Los logs son otra superficie de exposición.",
+    "Los identificadores predecibles pueden reidentificarse."
+   ],
+   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-030",
+   "objective": "02.04",
+   "domain": "02",
+   "title": "Joint private analysis and external read-only sharing: choose two",
+   "stem": "A biotech partnership has two initiatives: jointly analyze protected datasets without exchanging raw rows, and separately distribute public aggregates to external Python clients without a Databricks workspace. Choose TWO services.",
+   "code": "",
+   "options": [
+    "Delta Sharing open protocol for external read-only aggregates",
+    "Direct shared table SELECT between both firms for raw PII overlap",
+    "Lakehouse Federation to automatically anonymize all joint datasets",
+    "Databricks Clean Rooms for controlled collaborative analysis",
+    "Export private raw records to a public bucket to join them elsewhere"
+   ],
+   "answer": "AD",
+   "explanation": "Clean Rooms permite colaboración controlada; Delta Sharing open protocol sirve a clientes externos para tablas destinadas a compartirse.",
+   "whyWrong": [
+    "",
+    "Permitiría acceso directo a datos que se prohíbe compartir.",
+    "Federation no garantiza privacidad conjunta.",
+    "",
+    "Contradice la restricción de privacidad."
+   ],
+   "source": "https://docs.databricks.com/aws/en/delta-sharing/",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  }
+ ]
+}
