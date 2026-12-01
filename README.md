@@ -1,4 +1,4 @@
-# Databricks Data Engineer Professional — Academia y simulador (v3.0)
+# Databricks Data Engineer Professional — Academia y simulador (v3.1)
 
 Curso y campus de estudio en español, basado en la **guía oficial Databricks Certified Data Engineer Professional del 9 de octubre de 2026**. No oficial ni afiliado a Databricks.
 
@@ -17,15 +17,15 @@ Si la dirección aún no responde, activa **Settings → Pages → Build and dep
 - Temario resumido anterior, buscador, tablas de referencia, glosario de 57 conceptos, comparaciones con Fabric y plan de 10 semanas.
 - Progreso por objetivo (pendiente, en estudio, dominado), marcadores, notas, cronómetro, tema claro/oscuro y diseño para móvil.
 - Importación/exportación de progreso JSON. Al actualizar, se mantiene la clave original de `localStorage`.
-- **Simulador Professional v3:** 172 preguntas agrupadas en tres bancos (60 originales, 45 nuevas de dificultad avanzada y 67 del PDF aportado), con selección múltiple y simulacros.
+- **Simulador Professional v3.1:** 172 preguntas en tres bancos, con las 60 originales reescritas a nivel avanzado, 45 nuevas avanzadas y 67 preguntas del PDF aportado.
 
-## Simulador Professional v3 — 172 preguntas
+## Simulador Professional v3.1 — 172 preguntas
 
 [**Abrir simulador interactivo**](https://thehavoc10.github.io/databricks-data-engineer-professional-simulator/#/simulator)
 
 | Banco | Preguntas | Procedencia | Estado |
 |---|---:|---|---|
-| Originales 2026 | 60 | Redacción propia basada en Databricks Docs | Contenido educativo; referencias individuales |
+| Originales 2026 · revisadas | 60 | 60 escenarios originales reescritos con código, logs, SQL/PySpark, CLI y troubleshooting; explicaciones en español | Actualizadas y revisadas editorialmente |
 | Avanzadas nuevas | 45 | Escenarios originales de dificultad elevada inspirados en la documentación oficial | Enunciados originales, con distractores razonados |
 | PDF aportado | 67 | Transcripción estructurada del archivo facilitado por el usuario | **Respuestas propuestas en PDF, sin verificación integral** |
 | **Total** | **172** | | |
@@ -36,9 +36,20 @@ Además quedan separadas las **196 preguntas históricas de 2025** de [kengio](q
 
 - Modo **estudio** por banco o bloque, con corrección inmediata, explicaciones, marcadores y notas de progreso.
 - Modo **examen** de **60 preguntas / 120 minutos**, ocultando respuestas hasta finalizar. Si eliges únicamente el banco avanzado, son 45 preguntas / 90 minutos.
-- Selección múltiple con 4 o 5 opciones. Hay **14 preguntas de dos respuestas correctas** (7 del PDF y 7 nuevas). No se concede acierto parcial: deben coincidir todas las letras.
+- Selección múltiple con 4 o 5 opciones. Hay **29 preguntas de dos respuestas correctas**: 15 en el banco original reescrito, 7 del PDF y 7 en el banco avanzado nuevo. No se concede acierto parcial: deben coincidir todas las letras.
 - Corrección por bloque, enlaces directos a las lecciones, historial local, mosaico de preguntas, tema claro/oscuro y diseño móvil.
 - Atajos A–E / 1–5 para elegir, Enter para comprobar durante estudio, flechas para navegar y F para marcar.
+
+### Revisión del banco original (diciembre de 2026)
+
+Las 60 primeras preguntas se han reescrito **sin copiar el cuestionario aportado**: se mantuvieron sus identificadores y los 45 objetivos del blueprint, pero se sustituyeron los escenarios genéricos por casos de nivel Professional con fragmentos técnicos y distractores más cercanos en dificultad a los ejemplos estudiados.
+
+- Enunciados y alternativas **en inglés**, como el formato de práctica aportado, con explicaciones **en español**.
+- **60 escenarios con evidencia técnica** (fragmentos de SQL/PySpark/YAML, logs, configuración o API).
+- **15 preguntas de seleccionar dos opciones**, incluidas 5 alternativas y corrección de coincidencia exacta.
+- **45 preguntas de respuesta única** con soluciones distribuidas entre A/B/C/D (12/11/11/11) para reducir patrones predecibles.
+- Requisitos y restricciones más específicos: orden de eventos, retención, permisos UC, jobs run-as, condiciones de error, ventanas ROWS/RANGE, coste y rendimiento.
+- Los textos son originales y se apoyan en documentación pública; **no son transcripciones verificadas del examen**. No todos los fragmentos se han probado en entornos con cada feature habilitada.
 
 ### Integridad y límites de las preguntas del PDF
 
@@ -48,16 +59,16 @@ El PDF original contiene **70 números**. Se importaron las **67 preguntas con e
 
 Los datos del PDF se han incluido en este **repositorio público** a petición del usuario. Si se requiere restringir su circulación, deberán retirarse del repositorio y del historial publicado; el cuestionario original derivado de documentación es una alternativa de distribución.
 
-El estado de cada pregunta se guarda en `localStorage` con la clave existente `de-pro-original-exam-v1`; no se sincroniza entre dispositivos. El porcentaje del simulador es orientativo y **no representa una nota oficial de aprobado**.
+El estado se guarda en `localStorage` con la clave existente `de-pro-original-exam-v1`; tras la revisión se **reinicia únicamente el progreso anterior de las preguntas OF-001 a OF-060**, porque sus enunciados y respuestas han cambiado. Se conserva el progreso de PDF/AV y los resultados antiguos permanecen identificados como versión previa. No se sincroniza entre dispositivos. El porcentaje del simulador es orientativo y **no representa una nota oficial de aprobado**.
 
 ### Validaciones automatizadas
 
-El workflow de GitHub Pages ejecuta `quiz/validate_questions.py` para el banco original de 60 preguntas y `quiz/validate_all.py` para los 172 registros, la integridad de las respuestas múltiples y las 7 alertas de revisión del PDF. También comprueba la sintaxis del motor JavaScript antes de publicar.
+El workflow de GitHub Pages ejecuta `quiz/validate_questions.py` para los 60 escenarios (45 objetivos, 15 multi y código en todos) y `quiz/validate_all.py` para los 172 registros, las 29 preguntas de selección múltiple y las 7 alertas de revisión del PDF. También comprueba la sintaxis del motor JavaScript antes de publicar.
 
 ### Estructura nueva
 
 ```text
-quiz/original/01.json ... 09.json    60 preguntas iniciales
+quiz/original/01.json ... 09.json    60 preguntas completamente reescritas (v3.1)
 quiz/advanced/01.json ... 03.json    45 preguntas avanzadas nuevas
 quiz/pdf-aportado.json               67 preguntas completas del PDF
 quiz/simulator-v3.js                 Motor con selección múltiple y 3 bancos
