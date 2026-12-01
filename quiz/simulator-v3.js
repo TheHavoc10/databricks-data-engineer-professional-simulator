@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const FILES=[...["01","02","03","04","05","06","07","08","09"].map(n=>["quiz/original/"+n+".json","original"]),...["01","02","03"].map(n=>["quiz/advanced/"+n+".json","advanced"]),["quiz/pdf-aportado.json","pdf"]];
-const BANKS={all:"Combinado · 172",original:"Originales · 60",advanced:"Avanzadas · 45",pdf:"PDF aportado · 67"};
+const BANKS={all:"Combinado · 172",original:"Originales revisadas · 60",advanced:"Avanzadas · 45",pdf:"PDF aportado · 67"};
 const DOMAINS={"01":"Desarrollo Python y SQL","02":"Ingesta","03":"Transformación y calidad","04":"Observabilidad","05":"Optimización","06":"Seguridad","07":"Gobierno","08":"CI/CD y debugging","09":"Modelado"};
 const QUOTAS={"01":14,"02":7,"03":7,"04":6,"05":9,"06":5,"07":3,"08":6,"09":3};
 const KEY="de-pro-original-exam-v1";
