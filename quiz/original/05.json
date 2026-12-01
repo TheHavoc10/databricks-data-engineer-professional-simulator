@@ -8,243 +8,249 @@
       "domain": "05",
       "objective": "05.01",
       "title": "Predictive Optimization en tablas managed",
-      "stem": "Un equipo almacena tablas Delta administradas por Unity Catalog y desea reducir tareas manuales de mantenimiento. ¿Qué opción ofrece Databricks?",
+      "stem": "A Unity Catalog managed Delta table receives 500 daily small-file appends and queries are becoming slower. Predictive Optimization is enabled for the relevant scope. The team wants to verify that automatic maintenance is taking place before deleting its manually scheduled maintenance Jobs. Which TWO actions are appropriate?",
       "options": [
-        "Crear cientos de particiones por ID con cardinalidad alta en todos los datasets.",
-        "Predictive Optimization para administrar operaciones compatibles de mantenimiento, evaluando su impacto.",
-        "Ejecutar CACHE TABLE una vez y asumir que reemplaza el mantenimiento permanente.",
-        "Desactivar el log transaccional para reducir CPU."
+        "Inspect `system.storage.predictive_optimization_operations_history` for maintenance operations and outcomes.",
+        "Measure query performance, file counts and maintenance costs before and after enabling the feature.",
+        "Assume every new table is fully optimized immediately at commit without any operational evidence.",
+        "Run `CACHE TABLE` on every table; it becomes the historical record of predictive optimization operations.",
+        "Disable Unity Catalog and migrate to unmanaged raw Parquet to retain predictive optimization."
       ],
-      "answer": "B",
-      "explanation": "Predictive Optimization automatiza operaciones de mantenimiento compatibles, como OPTIMIZE y VACUUM, sobre tablas administradas cuando está habilitado.",
+      "answer": "AB",
+      "explanation": "Predictive Optimization puede administrar mantenimiento sobre tablas UC managed. La verificación combina el histórico de operaciones de sistema con métricas de rendimiento/coste para evitar suposiciones.",
       "whyWrong": [
-        "Particionar por ID de alta cardinalidad puede generar demasiados archivos y carpetas.",
         "",
-        "El cache no sustituye reescritura y limpieza de archivos.",
-        "El transaction log es parte de las garantías transaccionales."
+        "",
+        "La optimización automática es una actividad gestionada, no una garantía de reorganización instantánea por commit.",
+        "La caché de consultas no es la system table de operaciones.",
+        "Predictive Optimization se centra en tablas gestionadas compatibles; quitar UC no ayuda."
       ],
-      "source": "https://docs.databricks.com/aws/en/optimizations/predictive-optimization",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/admin/system-tables/predictive-optimization",
+      "code": "-- Table: prod.gold.orders (UC managed)\n-- Expected managed tasks: OPTIMIZE, VACUUM, ANALYZE",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-036",
       "domain": "05",
       "objective": "05.02",
       "title": "Deletion vectors y purga física",
-      "stem": "Una DELETE elimina datos de un cliente de la vista actual de una tabla que usa deletion vectors. ¿Cuál de las afirmaciones es más precisa?",
+      "stem": "A security officer demands physical purge of an erased customer. DELETE removes rows from the current Delta snapshot, but deletion vectors and older Parquet versions are retained. Assuming the retention window is respected and external backups are handled separately, which sequence addresses this table's physical files?",
       "options": [
-        "El motor convierte todas las tablas con DVs a CSV.",
-        "Los deletion vectors impiden ejecutar cualquier UPDATE posterior.",
-        "La operación elimina físicamente e inmediatamente todos los bytes de ficheros anteriores.",
-        "Deletion vectors pueden marcar filas como eliminadas lógicamente, pero la purga física puede requerir operaciones posteriores y revisión de retención."
+        "`OPTIMIZE ZORDER BY(customer_id)` immediately, with no VACUUM.",
+        "`REORG TABLE ... APPLY (PURGE)` followed, after applicable retention, by `VACUUM`.",
+        "`CACHE TABLE` and `CLEAR CACHE` to force cloud-file deletion.",
+        "Only execute `DESCRIBE HISTORY` to hide the old snapshots."
       ],
-      "answer": "D",
-      "explanation": "Los deletion vectors posibilitan DML evitando ciertas reescrituras inmediatas; el cumplimiento de borrado requiere considerar archivos, mantenimiento y copias.",
+      "answer": "B",
+      "explanation": "REORG APPLY(PURGE) reescribe archivos para materializar borrados lógicos; VACUUM elimina archivos históricos elegibles después de su retención. Hay que contemplar copias externas.",
       "whyWrong": [
-        "No hay conversión implícita universal a CSV.",
-        "DVs no prohíben por sí solos las actualizaciones.",
-        "Borrar lógicamente no equivale necesariamente a purga física.",
-        ""
+        "ZORDER es una operación de layout y no asegura una purga física completa de borrados.",
+        "",
+        "El cache no retira archivos Delta del almacenamiento.",
+        "Consultar historial no elimina archivos."
       ],
-      "source": "https://docs.databricks.com/aws/en/tables/managed",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/delta/vacuum",
+      "code": "DELETE FROM prod.silver.customers WHERE customer_id = 908;\n-- Table has deletion vectors enabled",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-037",
       "domain": "05",
       "objective": "05.03",
       "title": "Cache con un único escaneo",
-      "stem": "Un Job lee una tabla una sola vez, hace un JOIN y escribe el resultado; sufre spill de memoria. Un compañero propone cache() sobre el input para acelerar. ¿Qué evaluación es correcta?",
+      "stem": "A batch Job reads a 250 GB Delta table once, performs a large join, writes the result, and exits. Stages show substantial spill to disk. A colleague adds `df.cache(); df.count()` before the only join. Which outcome is most plausible?",
       "options": [
-        "Cache elimina automáticamente todo shuffle de Spark.",
-        "Cache evita que la tabla de origen sea consultada por otros usuarios.",
-        "Cache siempre acelera cualquier query al menos el doble.",
-        "La cache probablemente no ayuda si no hay reutilización y puede aumentar presión de memoria; hay que diagnosticar el spill."
+        "The cache can add a materialization scan and memory pressure without reuse; inspect the join and spill first.",
+        "Cache guarantees that the Spark join never shuffles any records.",
+        "Count() always materializes a compacted Delta table and removes small files.",
+        "The cache survives a Job termination indefinitely and is shared by every workspace."
       ],
-      "answer": "D",
-      "explanation": "Cache está pensado para reutilización; con un solo uso, materializarlo consume recursos sin una ganancia clara y puede aumentar spill.",
+      "answer": "A",
+      "explanation": "Caching es útil cuando se reutiliza el mismo DataFrame; aquí el coste de materializar datos compite con el único consumo y puede empeorar spill.",
       "whyWrong": [
-        "Los joins y agregaciones pueden seguir provocando shuffle.",
-        "No es un bloqueo de acceso a la tabla.",
-        "No existe tal garantía de aceleración.",
-        ""
+        "",
+        "Persisting inputs does not eliminate redistribution needed for joins.",
+        "Count sobre un DataFrame no reescribe archivos Delta de origen.",
+        "El ciclo de vida de la cache depende del compute y memoria, no es un dato persistente universal."
       ],
       "source": "https://docs.databricks.com/aws/en/optimizations/disk-cache",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "df = spark.table(\"prod.silver.lines\")\ndf.cache()\ndf.count()\nresult = df.join(dim, \"id\").write.mode(\"overwrite\").saveAsTable(\"prod.gold.out\")",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-038",
       "domain": "05",
       "objective": "05.04",
       "title": "CDF y metadatos de cambio",
-      "stem": "Se necesita replicar cambios de orders sin volver a leer 300 M de filas en cada ejecución. ¿Qué datos aporta CDF para distinguir operaciones?",
+      "stem": "A consumer reads a Delta table's change data feed to maintain a search index. Between versions 212 and 215, one order is inserted, updated and deleted. The indexer needs to tell the difference between change operations and avoid replaying completed commits. Which TWO pieces of state/information are essential?",
       "options": [
-        "Una copia de los notebooks que escribieron la tabla.",
-        "Solo el resultado de count(*) de la tabla.",
-        "Filas cambiadas y metadatos como _change_type y _commit_version mediante APIs de CDF.",
-        "Únicamente las filas activas sin deletes ni actualizaciones."
+        "Inspect `_change_type` for insert, update pre/post image and delete semantics as applicable.",
+        "Persist the last completely applied `_commit_version` as a consumer cursor.",
+        "Treat every row in the change feed as an INSERT into the search index.",
+        "Delete all index documents whenever the Delta table is OPTIMIZEd.",
+        "Use the physical input filename as the only business change sequence."
       ],
-      "answer": "C",
-      "explanation": "CDF describe eventos de insert/update/delete y versiones de commit, facilitando consumidores incrementales.",
+      "answer": "AB",
+      "explanation": "Un consumidor incremental interpreta metadatos de cambio y conserva un cursor transaccional durable, de modo que retries no dupliquen eventos ni pierdan deletes.",
       "whyWrong": [
-        "Los notebooks no son un registro fila-a-fila de cambios.",
-        "Un agregado count no identifica filas ni cambios.",
         "",
-        "CDF puede incluir cambios distintos de insert."
+        "",
+        "Los eventos incluyen actualizaciones y borrados.",
+        "El mantenimiento de archivos no significa que cambie semántica de cada registro.",
+        "La ruta física no identifica por sí sola el orden transaccional del CDF."
       ],
-      "source": "https://docs.databricks.com/aws/en/tables/features/change-data-feed",
-      "code": "SELECT _change_type, _commit_version, order_id\nFROM table_changes('dev.silver.orders', 15, 18);",
+      "source": "https://docs.databricks.com/aws/en/delta/delta-change-data-feed",
+      "code": "SELECT _change_type, _commit_version, order_id\nFROM table_changes('prod.silver.orders', 212, 215);",
       "difficulty": "hard",
-      "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-039",
       "domain": "05",
       "objective": "05.05",
       "title": "Identificar skew mediante tareas",
-      "stem": "Una etapa Spark tiene 63 tareas de 2 segundos y una de 6 minutos, con muchos más shuffle bytes en la tarea lenta. ¿Cuál es la hipótesis inicial más sólida?",
+      "stem": "A Spark UI stage has 128 tasks. 127 tasks finish within 8 s, but one task takes 9 minutes and spills 40 GB after a join on merchant_id. The dataset includes a merchant representing 70% of all rows. Which hypothesis should be tested first?",
       "options": [
-        "Un error de sintaxis SQL que impide crear cualquier tarea.",
-        "Que los usuarios de UC no tengan SELECT sobre la tabla.",
-        "Skew de claves/particiones que concentra datos en una tarea.",
-        "Insuficiente número de comentarios de las tablas."
+        "A data-skew issue: one join key concentrates data, producing one unusually heavy partition.",
+        "The system timezone makes a single partition take longer than all others.",
+        "The size of the SQL Warehouse header is too small to display all results.",
+        "A missing USE CATALOG privilege causes only one worker to spill data."
       ],
-      "answer": "C",
-      "explanation": "Una cola larga de pocas tareas sobrecargadas es un síntoma típico de skew, verificable con distribución de tareas, claves y tamaños.",
+      "answer": "A",
+      "explanation": "Una cola larga de tareas y bytes de shuffle concentrados en una clave popular es síntoma clásico de skew. Se investiga con cardinalidad por clave y ejecución física antes de cambiar recursos.",
       "whyWrong": [
-        "Si hay tareas que terminaron, la consulta se está ejecutando.",
-        "Una falta general de SELECT suele impedir antes la consulta.",
         "",
-        "Comentarios del catálogo no equilibran particiones."
+        "El huso horario no explica una distribución tan asimétrica de datos de shuffle.",
+        "El perfil de UI no limita el tiempo de tarea por su cabecera.",
+        "Una denegación de privilegios bloquea la consulta, no causa una partición sesgada."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/queries/query-profile",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "fact_events JOIN dim_promotions USING (merchant_id)\n# one merchant_id accounts for ~70% of fact rows",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-040",
       "domain": "05",
       "objective": "05.06",
       "title": "ZORDER en tabla liquid-clustered",
-      "stem": "Una tabla Delta ha sido creada con liquid clustering. ¿Qué mantenimiento físico es coherente con este layout?",
+      "stem": "A table was created with liquid clustering on customer_id. A maintenance script built for an older ZORDER table now issues `OPTIMIZE table ZORDER BY (customer_id)`. Which correction aligns with the table's existing layout?",
       "options": [
-        "Crear una copia CSV porque clustering no funciona en Delta.",
-        "OPTIMIZE ZORDER BY sobre las mismas columnas de clustering.",
-        "Ejecutar OPTIMIZE para que el mantenimiento respete liquid clustering, sin mezclarlo con ZORDER.",
-        "Cambiar cada semana a partitionBy de alta cardinalidad."
+        "Keep the ZORDER clause because Databricks automatically merges both layouts.",
+        "Change to `OPTIMIZE prod.gold.orders`, optionally using supported FULL semantics for required reclustering.",
+        "Replace liquid clustering with `PARTITIONED BY (order_id)` where order_id is unique.",
+        "Use `VACUUM ... ZORDER BY(customer_id)` to rewrite layout and remove tombstones."
       ],
-      "answer": "C",
-      "explanation": "Liquid clustering es una estrategia de layout distinta de ZORDER y particionado tradicional; OPTIMIZE funciona con su clustering.",
+      "answer": "B",
+      "explanation": "Liquid clustering y ZORDER son estrategias físicas diferentes. OPTIMIZE respeta clustering y puede incluir FULL según compatibilidad/runtime y necesidad de reclustering.",
       "whyWrong": [
-        "Delta sí soporta liquid clustering.",
-        "ZORDER no se combina con liquid clustering en la misma tabla.",
+        "Liquid clustering y ZORDER no se aplican conjuntamente a la misma tabla.",
         "",
-        "Repartir por altas cardinalidades es una mala política de organización."
+        "Particionar por identificador prácticamente único genera demasiadas carpetas y archivos.",
+        "VACUUM no acepta una cláusula de distribución ZORDER."
       ],
       "source": "https://docs.databricks.com/aws/en/delta/clustering",
-      "code": "CREATE TABLE dev.gold.orders (\n order_id BIGINT, customer_id BIGINT, amount DOUBLE\n) CLUSTER BY (customer_id);",
+      "code": "CREATE TABLE prod.gold.orders (...) CLUSTER BY (customer_id);\nOPTIMIZE prod.gold.orders ZORDER BY (customer_id);",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-041",
       "domain": "05",
       "objective": "05.02",
       "title": "CLUSTER BY AUTO",
-      "stem": "Una tabla UC managed sirve consultas cuyos filtros cambian frecuentemente. ¿Qué significa utilizar CLUSTER BY AUTO en un entorno compatible?",
+      "stem": "A table supporting dashboards has changing filter patterns: first `account_id`, later `region` and `product_id`. It's a supported Unity Catalog managed table on an appropriate runtime. What does `CLUSTER BY AUTO` provide that explicit, fixed clustering keys do not?",
       "options": [
-        "Los datos quedan siempre ordenados por todas las columnas en cada lectura.",
-        "Databricks puede seleccionar y adaptar claves de liquid clustering según patrones de uso mediante optimización predictiva.",
-        "La tabla se particiona obligatoriamente por el primer campo de fecha.",
-        "Todas las tablas externas se convierten automáticamente en managed."
+        "Automatic selection and adaptation of liquid clustering keys based on observed workload, subject to feature requirements.",
+        "Automatic conversion of all dashboard queries into materialized views.",
+        "A guarantee that every query will use zero file scans regardless of filter.",
+        "Permanent physical partitioning by every queried column at the same time."
       ],
-      "answer": "B",
-      "explanation": "CLUSTER BY AUTO permite a Databricks elegir y evolucionar las claves del layout en tablas compatibles usando señales del workload.",
+      "answer": "A",
+      "explanation": "CLUSTER BY AUTO permite que Databricks adapte claves de liquid clustering según señales del patrón real de consultas, cuando las funciones requeridas están habilitadas.",
       "whyWrong": [
-        "No existe orden total garantizado para todas las columnas.",
         "",
-        "La elección de claves no equivale a particionado fijo.",
-        "El clustering no altera por sí solo el tipo de propiedad de tabla."
+        "El clustering modifica layout físico, no crea datasets materializados.",
+        "El data skipping depende de layout, predicados y estadísticas y no elimina toda lectura.",
+        "Liquid clustering no equivale a particionar carpetas por todas las columnas."
       ],
       "source": "https://docs.databricks.com/aws/en/delta/clustering",
-      "code": "CREATE TABLE dev.gold.events(\n event_id BIGINT, customer_id BIGINT, ts TIMESTAMP\n) CLUSTER BY AUTO;",
+      "code": "CREATE TABLE prod.gold.clicks (\n account_id BIGINT, region STRING, product_id BIGINT, ts TIMESTAMP\n) CLUSTER BY AUTO;",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-042",
       "domain": "05",
       "objective": "05.05",
       "title": "Broadcast de dimensión pequeña",
-      "stem": "En un EXPLAIN, un JOIN entre fact_orders de 4 TB y dim_country de 2 MB usa SortMergeJoin y mucho shuffle. Si el tipo de JOIN lo permite, ¿qué optimización merece una prueba medida?",
+      "stem": "A Spark SQL join between a 3 TB transaction table and a filtered 4 MB dimension unexpectedly chooses sort-merge join, producing an expensive shuffle. The join type supports broadcast of the small side. What controlled experiment is most relevant?",
       "options": [
-        "Incrementar indiscriminadamente el tamaño del cluster sin analizar el plan.",
-        "Aplicar VACUUM en la dimensión para que Spark deje de hacer JOIN.",
-        "Broadcast de dim_country para evitar shuffle del lado grande.",
-        "Broadcast de fact_orders de 4 TB a todos los ejecutores."
+        "Broadcast the filtered dimension and compare physical plan, runtime and memory impact before adopting it.",
+        "Broadcast the fact table because the larger dataset has more partitions.",
+        "Raise shuffle partitions to one million, expecting all shuffle to disappear.",
+        "Convert all dimension keys to strings and use a Python UDF join predicate."
       ],
-      "answer": "C",
-      "explanation": "Difundir una dimensión pequeña entre ejecutores puede permitir broadcast hash join y evitar redistribución del conjunto grande, cuando la semántica lo soporta.",
+      "answer": "A",
+      "explanation": "Broadcast hash join puede evitar un shuffle costoso del lado grande si el join y el tamaño efectivo de la dimensión lo permiten; debe medirse y comprobarse en el plan.",
       "whyWrong": [
-        "Más hardware puede ocultar pero no resolver un plan subóptimo.",
-        "VACUUM no cambia la estrategia de join por sí solo.",
         "",
-        "Difundir 4 TB sería inviable."
+        "Difundir 3 TB es inviable frente a una dimensión pequeña.",
+        "Más particiones no elimina automáticamente el intercambio de un sort-merge join.",
+        "Introduce conversiones y posible pérdida de optimizaciones."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/queries/query-profile",
-      "code": "SELECT /*+ BROADCAST(c) */ *\nFROM fact_orders f JOIN dim_country c ON f.country_id=c.id;",
+      "code": "SELECT f.txn_id, d.category\nFROM fact_txn f JOIN dim_category d ON f.cat_id=d.cat_id\n-- dim_category is 4 MB after filtering",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-043",
       "domain": "05",
       "objective": "05.01",
       "title": "Small files y data skipping",
-      "stem": "Tras cientos de microbatches hay decenas de miles de archivos Delta pequeños. Lecturas con filtro por customer_id se degradan. ¿Qué conjunto de acciones es más sensato?",
+      "stem": "A Gold table accumulates 80,000 very small Delta files due to frequent microbatches. A query profile shows high metadata overhead and filters by a stable customer_id column. Which TWO maintenance actions should be evaluated (while measuring real query patterns)?",
       "options": [
-        "Ejecutar VACUUM sin medir y asumir que compactará los ficheros actuales.",
-        "Revisar tamaño/cantidad de archivos, ejecutar mantenimiento OPTIMIZE compatible y evaluar clustering según filtros reales.",
-        "Cambiar todos los campos STRING a BINARY como primera medida.",
-        "Crear un proceso que haga CACHE sobre cada archivo individual en disco."
+        "Run compatible OPTIMIZE/compaction to reduce the overhead of active small files.",
+        "Evaluate liquid clustering on selective filter keys and measure file pruning.",
+        "Only run VACUUM, which compacts current files into larger data files.",
+        "Immediately partition by order_id because its cardinality is very high.",
+        "Force one worker for all reads to avoid metadata coordination."
       ],
-      "answer": "B",
-      "explanation": "La compactación y el layout físico pueden reducir overhead de archivos y mejorar pruning. Deben medirse sobre el workload; VACUUM elimina históricos no referenciados.",
+      "answer": "AB",
+      "explanation": "Los problemas de small files requieren compactación y, según filtros, una estrategia de layout/data skipping. La eficacia se verifica con consultas repetibles, no con suposiciones.",
       "whyWrong": [
-        "VACUUM no es la herramienta principal para compactar archivos activos.",
         "",
-        "Cambiar tipos de columnas no corrige el problema de archivos pequeños.",
-        "Cachear archivos individuales no es una estrategia general sostenible."
+        "",
+        "VACUUM borra archivos históricos elegibles, no compacta necesariamente los actuales.",
+        "Una clave casi única es mala elección de particionado estático.",
+        "Puede reducir paralelismo sin resolver el layout y empeorar tiempos."
       ],
-      "source": "https://docs.databricks.com/aws/en/delta/optimize",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/sql/language-manual/delta-optimize",
+      "code": "DESCRIBE DETAIL prod.gold.customer_activity;\n-- numFiles: ~80_000; frequent customer_id predicates",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     }
   ]
 }
