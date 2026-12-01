@@ -8,189 +8,191 @@
       "domain": "02",
       "objective": "02.01",
       "title": "Contrato JSON cambiante",
-      "stem": "Un proveedor envía un campo extra ocasional en JSON. Debes conservar la carga raw, identificar valores problemáticos y no perder evidencia para reprocesar Silver. ¿Qué diseño se ajusta mejor?",
+      "stem": "An e-commerce partner sends JSON objects with a stable core schema. Some new events contain an additional `delivery.instructions` field and an invalid string in an expected DECIMAL field. The team must preserve unexpected values for investigation while keeping Silver strongly typed. Which TWO actions are appropriate in Bronze?",
       "options": [
-        "Convertir toda la entrada a una tabla Gold con esquema fijo y sin raw.",
-        "Leer solo las columnas conocidas y descartar el resto silenciosamente.",
-        "Conservar Bronze con payload/metadatos, rescued data o VARIANT según el caso, y validar un Silver tipado.",
-        "Ejecutar DISTINCT en cada fichero y asumir que corrige errores de tipos."
+        "Configure a rescued-data column to capture values that do not match the inferred or specified schema.",
+        "Delete the unknown nested field from each incoming file before it reaches cloud storage.",
+        "Preserve raw payload/ingestion metadata and apply typed validation in Silver with a quarantine path.",
+        "Use `DROP DUPLICATES` to repair malformed numeric types automatically.",
+        "Run VACUUM on landing storage before each microbatch to fix schema drift."
       ],
-      "answer": "C",
-      "explanation": "Bronze debe conservar fidelidad y trazabilidad; rescued data y VARIANT ayudan a retener contenido no previsto hasta definir contratos en Silver.",
+      "answer": "AC",
+      "explanation": "La capa raw debe preservar información y registrar discrepancias; rescued data evita pérdida de valores inesperados mientras Silver aplica el contrato de tipos y separa filas inválidas.",
       "whyWrong": [
-        "Saltarse raw impide analizar cambios y reconstruir datos.",
-        "Se pierde información no prevista.",
         "",
-        "DISTINCT no repara incompatibilidades de esquema ni trazabilidad."
+        "Eliminarlo en origen destruye evidencia y capacidad de reproceso.",
+        "",
+        "La deduplicación no convierte un valor inválido a DECIMAL.",
+        "VACUUM no es una herramienta para esquemas JSON ni landing raw."
       ],
-      "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
+      "code": "raw = (spark.readStream.format(\"cloudFiles\")\n .option(\"cloudFiles.format\",\"json\")\n .option(\"cloudFiles.schemaLocation\",schema_dir)\n .load(landing_path))",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-016",
       "domain": "02",
       "objective": "02.02",
       "title": "CDC en Delta e Iceberg",
-      "stem": "Tu arquitectura combina tablas Delta e Iceberg v3 gestionadas, y los consumidores Databricks necesitan conocer filas modificadas. ¿Qué afirmación es más precisa según la documentación actual?",
+      "stem": "A managed Iceberg v3 table is used by Databricks SQL and several external Iceberg readers. A downstream Databricks pipeline needs incremental row changes including deletes. Which statement avoids an incorrect interoperability assumption?",
       "options": [
-        "CDF automático puede exponer cambios en tablas Delta y Apache Iceberg v3 soportadas, con límites para lectores externos.",
-        "Un archivo Iceberg externo puede leer siempre los cambios de CDF automático mediante cualquier cliente Iceberg.",
-        "CDF automático exige que se genere manualmente una tabla SCD2 por cada tabla fuente.",
-        "CDF solo puede existir en CSV y JSON, nunca en formatos de tabla."
+        "Databricks can expose supported row changes through automatic CDF, but external Iceberg readers do not necessarily understand its Databricks-specific change interface.",
+        "Every engine implementing the Iceberg spec can read Databricks automatic CDF metadata without any special support.",
+        "Converting the table to CSV makes row-level incremental DELETE events available as commits.",
+        "All Iceberg v3 tables automatically maintain a business SCD2 history with __START_AT and __END_AT."
       ],
       "answer": "A",
-      "explanation": "Databricks documenta CDF automático para Delta e Iceberg v3 soportados; las API de lectura existen, pero no todos los lectores externos pueden consumirlo.",
+      "explanation": "Se deben separar formato interoperable de tabla y API del change feed. En Databricks hay soporte documentado para CDF automático en casos compatibles, pero lectores externos pueden tener limitaciones.",
       "whyWrong": [
         "",
-        "CDF no forma parte de la especificación Iceberg para clientes externos arbitrarios.",
-        "CDF expone eventos de cambio; SCD2 es una estrategia distinta de modelado histórico.",
-        "CDF es una característica de formatos de tabla compatibles, no archivos raw."
+        "La interfaz de change feed de Databricks no es un contrato universal de terceros por ser Iceberg.",
+        "CSV no conserva un log transaccional de cambios.",
+        "CDF y SCD2 son capacidades distintas y no se activan indistintamente."
       ],
       "source": "https://docs.databricks.com/aws/en/tables/features/change-data-feed",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "Source: UC managed Apache Iceberg v3 table\nConsumer A: Databricks pipeline\nConsumer B: third-party Iceberg engine",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-017",
       "domain": "02",
       "objective": "02.03",
       "title": "Ingesta continua desde PostgreSQL",
-      "stem": "Una base PostgreSQL empresarial debe cargarse inicialmente y después replicar INSERT/UPDATE/DELETE. El DBA puede habilitar replicación lógica y crear slots/publications. ¿Qué capacidad elegirías?",
+      "stem": "A company wants a near-real-time copy of PostgreSQL `inventory` into UC, including changes to existing rows and deletes. The source DBA can create a publication and grant logical replication privileges. What implementation correctly supports the required ongoing synchronization?",
       "options": [
-        "Auto Loader directamente sobre el socket TCP de PostgreSQL.",
-        "Un SQL Warehouse con un SELECT manual una vez al mes.",
-        "Lakehouse Federation, porque convierte consultas remotas en un feed CDC completo.",
-        "Lakeflow Connect PostgreSQL con configuración de snapshot inicial y replicación lógica."
+        "Use Lakeflow Connect's PostgreSQL managed ingestion with initial snapshot and logical replication prerequisites.",
+        "Create a foreign catalog and assume querying the remote table periodically generates an ordered CDC event log.",
+        "Use Auto Loader directly on the PostgreSQL WAL TCP socket as if it were cloudFiles.",
+        "Query SELECT MAX(updated_at) hourly; this captures all DELETE operations."
       ],
-      "answer": "D",
-      "explanation": "El conector gestionado Lakeflow Connect captura un estado inicial y cambios desde los mecanismos soportados del origen; exige preparación y permisos en PostgreSQL.",
+      "answer": "A",
+      "explanation": "Lakeflow Connect utiliza requisitos específicos de PostgreSQL, incluidas publicaciones/slots y permisos, para snapshot inicial más cambios. Los deletes obligan a CDC o mecanismo equivalente.",
       "whyWrong": [
-        "Auto Loader ingiere archivos de almacenamiento compatible.",
-        "La carga mensual no conserva de forma fiable los cambios continuos.",
-        "Federation ejecuta consultas remotas, no equivale al CDC gestionado.",
-        ""
+        "",
+        "Lakehouse Federation proporciona consultas remotas, no un CDC gestionado con eventos ordenados.",
+        "Auto Loader ingiere ficheros, no replicación lógica WAL por socket.",
+        "Los borrados físicos no aparecen en una consulta incremental por updated_at."
       ],
       "source": "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/postgresql",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "Source PostgreSQL:\n   inventory.items(id PK, stock, updated_at)\n   INSERT, UPDATE, DELETE throughout the day",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-018",
       "domain": "02",
       "objective": "02.04",
       "title": "Colaboración privada entre empresas",
-      "stem": "Dos aseguradoras quieren calcular solapamientos de colectivos sin dar acceso directo a las filas crudas de la otra. ¿Qué tecnología se ajusta mejor?",
+      "stem": "Two health-research organizations want to estimate the intersection between patient cohorts. Neither organization may disclose raw patient identifiers to the other, and query results need disclosure controls. Which configuration is most appropriate?",
       "options": [
-        "Databricks Clean Rooms con colaboración y ejecución aislada según políticas de salida.",
-        "Crear un catálogo foreign para que una empresa pueda leer todo el origen de la otra.",
-        "Exportar el CSV sin contraseña a un almacenamiento compartido.",
-        "Crear un share convencional de tablas con todos los identificadores."
+        "Publish both raw tables using unrestricted Delta Sharing and rely on consumer ethics.",
+        "Run a Clean Room collaboration with agreed inputs, allowed computations and approved aggregate outputs.",
+        "Use an ordinary foreign catalog because it automatically anonymizes source rows.",
+        "Export data to a public bucket with hashed tokens and give both partners write access."
       ],
-      "answer": "A",
-      "explanation": "Clean Rooms facilita análisis colaborativo protegiendo acceso a los datos raw de las partes y limitando la salida según las reglas del entorno.",
+      "answer": "B",
+      "explanation": "Databricks Clean Rooms está orientado a colaboración privada bajo restricciones de acceso y salida. No implica copiar o exponer libremente las tablas originales a participantes.",
       "whyWrong": [
+        "El acceso directo a tablas raw incumple el requisito de privacidad.",
         "",
-        "La federación no crea automáticamente garantías de colaboración privada.",
-        "Una exportación cruda expone información sensible.",
-        "Compartir tablas directamente permite consultar los datos proporcionados."
+        "Federation no crea por sí mismo un entorno de cómputo privado con políticas de resultados.",
+        "Un almacenamiento público y tokens enlazables no satisface la prohibición de divulgación."
       ],
-      "source": "https://docs.databricks.com/aws/en/clean-rooms",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/clean-rooms/",
+      "code": "Partner A: population_A(patient_token, condition)\nPartner B: population_B(patient_token, treatment)\nAllowed output: aggregate overlap only",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-019",
       "domain": "02",
       "objective": "02.05",
       "title": "Consulta puntual sin mover datos",
-      "stem": "Un equipo necesita consultar ocasionalmente 50.000 registros de PostgreSQL desde Databricks, con governance UC y sin mantener réplica. ¿Qué solución tiene mejor encaje inicial?",
+      "stem": "Analysts need ad hoc read-only access to 30,000 PostgreSQL records through SQL, but product owners explicitly forbid persistent replication into Delta. A Unity Catalog connection exists and the remote table supports predicate pushdown. Which implementation fits?",
       "options": [
-        "Copiar toda la base cada minuto sin medir impacto.",
-        "Crear un pipeline AUTO CDC sin origen de cambios.",
-        "Lakehouse Federation con conexión y catálogo foráneo, validando pushdown y permisos.",
-        "Auto Loader JSON aunque el origen no exporte archivos."
+        "Create `sales_live` with `CREATE FOREIGN CATALOG ... USING CONNECTION pg_operational OPTIONS (...)` and query it with UC permissions.",
+        "Use AUTO CDC with a source table that does not contain change events.",
+        "Create an Auto Loader checkpoint against the PostgreSQL database name.",
+        "Run CTAS nightly and claim no data is persisted because only 30,000 rows are copied."
       ],
-      "answer": "C",
-      "explanation": "Federation permite consultar tablas de fuentes externas, con gobierno en UC y pushdown según conector/consulta, sin requerir una copia permanente.",
+      "answer": "A",
+      "explanation": "Lakehouse Federation permite consultar datos externos mediante una conexión y un catálogo foráneo de UC, sujeto a las capacidades y límites del conector.",
       "whyWrong": [
-        "Replicar todos los datos añade operación y coste innecesarios al patrón descrito.",
-        "AUTO CDC requiere una fuente de eventos de cambios adecuada.",
         "",
-        "No existe landing de archivos para Auto Loader."
+        "AUTO CDC necesita una fuente adecuada de cambios y materializaría estado.",
+        "cloudFiles no acepta una base de datos PostgreSQL como ficheros raw.",
+        "CTAS materializa una tabla e incumple la restricción del enunciado."
       ],
       "source": "https://docs.databricks.com/aws/en/query-federation/",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "Connection: pg_operational\nDatabase: sales_db\nDesired catalog: sales_live",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-020",
       "domain": "02",
       "objective": "02.01",
       "title": "Ingesta de ficheros binarios",
-      "stem": "Un equipo recibe imágenes y PDFs; quiere conservar bytes y metadatos antes de aplicar extracción posterior. ¿Qué lectura es más apropiada como entrada raw?",
+      "stem": "A team receives PDFs and images from an S3-compatible cloud object store. They need a Bronze table retaining original bytes, file path, modification time and file size before applying OCR/AI downstream. Which Spark input is most suitable?",
       "options": [
-        "spark.read.format('csv') con separador de bytes vacío.",
-        "spark.read.json() sobre cada PDF porque todos contienen JSON interno.",
-        "Un merge SCD2 directamente sobre los binarios.",
-        "spark.read.format('binaryFile') con rutas compatibles y columnas de contenido/metadatos."
+        "Use the `binaryFile` format, which exposes path and content plus file metadata.",
+        "Use the CSV reader with an empty delimiter; Spark reconstructs PDF binary content automatically.",
+        "Read each object through JSON because PDF internal structure is a JSON document.",
+        "Read the bytes using Delta CDF since every external object is an INSERT commit."
       ],
-      "answer": "D",
-      "explanation": "El origen binaryFile de Spark permite leer archivos como registros con contenido binario y metadatos, evitando parseo textual prematuro.",
+      "answer": "A",
+      "explanation": "El formato binaryFile de Spark lee cada fichero como un registro con path, modificationTime, length y content binario, preservando la entrada raw.",
       "whyWrong": [
-        "CSV no representa arbitrariamente los bytes de documentos.",
-        "Un PDF no es JSON por definición.",
-        "SCD2 modela cambios de entidades; no decodifica binarios.",
-        ""
+        "",
+        "CSV es un formato textual, no decodifica de forma robusta imágenes/PDF binarios.",
+        "Un PDF no es necesariamente JSON y JSON reader no entrega bytes originales.",
+        "CDF registra cambios de tablas Delta, no ingesta directa de objetos binarios."
       ],
-      "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/",
-      "code": "raw = spark.read.format(\"binaryFile\").load(\"/Volumes/dev/raw/docs/*\")\nraw.select(\"path\", \"length\").show()",
+      "source": "https://spark.apache.org/docs/latest/sql-data-sources-binaryFile.html",
+      "code": "# Required output columns include:\n# path, modificationTime, length, content (binary)\nfiles = spark.read.format(\"???\").load(storage_path)",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-021",
       "domain": "02",
       "objective": "02.02",
       "title": "Volver al CDF tras una caída larga",
-      "stem": "Un consumidor lee CDF de una tabla Delta desde la versión 15, pero durante una interrupción prolongada las versiones que necesita ya no están retenidas. ¿Qué procedimiento es seguro?",
+      "stem": "A Delta CDF consumer has recorded last fully committed version 420. The stream was offline longer than the table history retention period, and `startingVersion=421` now fails because required commits are no longer available. What is the correct recovery approach?",
       "options": [
-        "Crear un nuevo baseline o snapshot reconciliado y restablecer el cursor a partir de un punto disponible, evitando huecos.",
-        "Poner startingVersion=-1 para recuperar cualquier evento desaparecido.",
-        "Eliminar la tabla destino antes de comprobar retención y consistencia.",
-        "Suponer que CDF guarda todas las versiones para siempre."
+        "Set startingVersion=0 to force Databricks to reconstruct physically removed change events.",
+        "Keep retrying the same request indefinitely; CDF never expires.",
+        "Reconcile/rebootstrap a consistent snapshot of current source state and resume changes from an available version without a gap or overlap.",
+        "Disable Delta table history and assume the target becomes consistent by itself."
       ],
-      "answer": "A",
-      "explanation": "CDF depende de versiones y ficheros retenidos. Si desaparece el intervalo necesario, el consumidor debe recuperar su estado desde un baseline coherente.",
+      "answer": "C",
+      "explanation": "Si el cursor cae fuera de retención, debe recuperarse con un baseline consistente y un cursor de reinicio coordinado. Releer una versión desaparecida no reconstruye los cambios.",
       "whyWrong": [
+        "Versiones eliminadas por retención no se pueden reconstruir desde CDF por pedir 0.",
+        "CDF depende de archivos y versiones retenidas.",
         "",
-        "Un número negativo no restaura versiones borradas.",
-        "Borrar el destino sin plan puede aumentar pérdida de datos.",
-        "La retención limita acceso al historial."
+        "Perder historia no recupera cambios omitidos ni corrige divergencias."
       ],
-      "source": "https://docs.databricks.com/aws/en/tables/features/change-data-feed",
-      "code": "spark.readStream\n  .option(\"readChangeFeed\",\"true\")\n  .option(\"startingVersion\", 15)\n  .table(\"dev.silver.orders\")",
+      "source": "https://docs.databricks.com/aws/en/delta/delta-change-data-feed",
+      "code": "spark.readStream.option(\"readChangeFeed\",\"true\")\n .option(\"startingVersion\",421)\n .table(\"prod.silver.orders\")",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     }
   ]
 }
