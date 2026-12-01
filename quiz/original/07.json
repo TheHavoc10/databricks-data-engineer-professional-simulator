@@ -11,17 +11,17 @@
       "stem": "A Unity Catalog table `prod.sales.orders` has a technically correct schema but no business meaning documented for `net_revenue`. Analysts cannot distinguish tax-inclusive and tax-exclusive values. The engineer is allowed to modify column metadata but must not rebuild the table. Which SQL change is appropriate?",
       "options": [
         "`ALTER TABLE prod.sales.orders ALTER COLUMN net_revenue COMMENT 'Net revenue excluding tax and returns, EUR'`",
+        "`OPTIMIZE prod.sales.orders ZORDER BY(net_revenue)`",
         "`DROP TABLE prod.sales.orders` and recreate it with a comment, then restore data from backups.",
-        "`GRANT COMMENT ON COLUMN prod.sales.orders.net_revenue TO analysts`",
-        "`OPTIMIZE prod.sales.orders ZORDER BY(net_revenue)`"
+        "`GRANT COMMENT ON COLUMN prod.sales.orders.net_revenue TO analysts`"
       ],
       "answer": "A",
       "explanation": "Los comentarios de UC pueden incorporarse mediante ALTER COLUMN COMMENT sin reescribir los datos, mejorando descubrimiento, glosarios y gobierno.",
       "whyWrong": [
         "",
+        "El layout físico no añade semántica documental a una columna.",
         "Destruir y recrear tabla no es necesario para modificar comentario de columna.",
-        "No define un comentario; GRANT COMMENT como tal no representa la operación solicitada.",
-        "El layout físico no añade semántica documental a una columna."
+        "No define un comentario; GRANT COMMENT como tal no representa la operación solicitada."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-alter-table-manage-column",
       "code": "DESCRIBE TABLE prod.sales.orders;\n-- net_revenue DECIMAL(18,2) COMMENT is absent",
@@ -37,18 +37,18 @@
       "title": "Permisos por herencia",
       "stem": "The principal `market_analysts` should SELECT current and future tables inside the `prod.reporting` schema. The admin wants to avoid granting SELECT individually after each deployment. Which combination uses UC privilege inheritance appropriately?",
       "options": [
-        "Grant `USE CATALOG` on prod, `USE SCHEMA` and `SELECT` on prod.reporting to market_analysts.",
+        "Grant CREATE CATALOG on metastore, because it grants SELECT to all schemas.",
         "Grant SELECT on revenue and margin only; these grants automatically apply to future unrelated tables.",
         "Grant MODIFY on prod.reporting without SELECT or USE privileges.",
-        "Grant CREATE CATALOG on metastore, because it grants SELECT to all schemas."
+        "Grant `USE CATALOG` on prod, `USE SCHEMA` and `SELECT` on prod.reporting to market_analysts."
       ],
-      "answer": "A",
+      "answer": "D",
       "explanation": "Los grants en esquema pueden heredarse por sus objetos subordinados si el modelo de privilegios lo admite; se preserva el acceso futuro sin grants individuales reiterados.",
       "whyWrong": [
-        "",
+        "CREATE CATALOG es privilegio de creación, no lectura heredada.",
         "Los grants individuales no se heredan a nuevas tablas distintas.",
         "MODIFY no sustituye permisos de lectura ni de navegación.",
-        "CREATE CATALOG es privilegio de creación, no lectura heredada."
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
       "code": "Catalog: prod\nSchema: prod.reporting\nExisting tables: revenue, margin\nFuture tables: churn, forecasts",
@@ -64,19 +64,19 @@
       "title": "Governed tags frente a tags descriptivos",
       "stem": "A catalog team classifies `social_security_number` columns using a free-text tag `pii=true`. A governance administrator creates an ABAC policy intended to match a governed tag `sensitivity=critical`, but the policy masks no columns. Which TWO issues should be investigated first?",
       "options": [
-        "The columns may lack the governed tag and value referenced by the ABAC policy.",
-        "The principal responsible for classification may lack the required governed-tag assignment and object tagging privileges.",
         "Liquid clustering must be enabled before governed tags are evaluated.",
         "The columns must be converted to BINARY because ABAC cannot protect strings.",
+        "The columns may lack the governed tag and value referenced by the ABAC policy.",
+        "The principal responsible for classification may lack the required governed-tag assignment and object tagging privileges.",
         "OPTIMIZE FULL must run before any new tag is visible in the Catalog Explorer."
       ],
-      "answer": "AB",
+      "answer": "CD",
       "explanation": "Una etiqueta libre con otro nombre no equivale automáticamente al governed tag usado por la policy. Además deben existir permisos correctos para asignar el tag a columnas del recurso.",
       "whyWrong": [
-        "",
-        "",
         "El layout físico no condiciona la clasificación ABAC.",
         "ABAC puede enmascarar columnas STRING con funciones y políticas apropiadas.",
+        "",
+        "",
         "La actualización de metadatos de tags no depende de compactación física."
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/requirements",
