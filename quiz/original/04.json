@@ -8,162 +8,164 @@
       "domain": "04",
       "objective": "04.01",
       "title": "DBUs y coste final",
-      "stem": "Un analista suma usage_quantity en system.billing.usage para conocer el coste mensual en euros. ¿Cuál es la limitación principal del cálculo?",
+      "stem": "A FinOps team needs estimated list-price spend for each SKU and month. `system.billing.usage` contains usage quantities by SKU, while `system.billing.list_prices` has effective-dated pricing intervals. Which approach avoids incorrectly multiplying usage by an arbitrary current price?",
       "options": [
-        "La tabla muestra uso facturable y unidades; deben aplicarse precios vigentes y considerar otros costes y descuentos.",
-        "La tabla solo registra errores de ejecución, no facturación.",
-        "Solo puede calcularse el coste desde el tamaño de las tablas Delta.",
-        "usage_quantity equivale siempre a euros facturados."
+        "JOIN usage to list_prices on SKU and the interval containing each usage timestamp, then multiply by the applicable price per unit.",
+        "Sum usage_quantity and treat the numerical result as total EUR spend.",
+        "JOIN only by SKU, ignoring price validity dates, then SUM all joined price rows.",
+        "Count distinct cluster_id and multiply by a fixed euro value per cluster."
       ],
       "answer": "A",
-      "explanation": "system.billing.usage contiene consumo de unidades de productos/SKU; para coste hay que unir con precio aplicable y considerar componentes adicionales.",
+      "explanation": "Para estimar coste nominal se asocia cada periodo de uso con la tarifa aplicable. La facturación real puede incluir descuentos y costes externos que no deben confundirse con un cálculo de lista.",
       "whyWrong": [
         "",
-        "La tabla se utiliza para consumo facturable.",
-        "El almacenamiento no explica el coste de compute.",
-        "DBUs y euros son unidades diferentes."
+        "usage_quantity es una medida de consumo, no una tarifa monetaria.",
+        "Podría duplicar consumo o aplicar tarifas que no estaban vigentes.",
+        "Los clusters tienen consumos y tarifas diferentes; un número de clusters no representa gasto."
       ],
       "source": "https://docs.databricks.com/aws/en/admin/system-tables/billing",
-      "code": "SELECT sku_name, SUM(usage_quantity)\nFROM system.billing.usage\nGROUP BY sku_name;",
+      "code": "SELECT usage_start_time, sku_name, usage_quantity\nFROM system.billing.usage;\n-- Prices vary by sku and effective interval",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-030",
       "domain": "04",
       "objective": "04.02",
       "title": "Histórico de tareas por Job",
-      "stem": "Debes detectar qué tareas de 120 Jobs sufren más fallos, incluidas ejecuciones de meses anteriores. ¿Qué fuente permite consulta SQL agregada sin abrir cada Job manualmente?",
+      "stem": "An operations engineer wants SQL reporting of the elapsed run time of individual workflow tasks, including prior failed and successful attempts. The account has system table access. Which combination of fields best supports this analysis?",
       "options": [
-        "SELECT * FROM system.billing.list_prices como único dataset.",
-        "DESCRIBE HISTORY de cualquier tabla Gold.",
-        "El nombre de la rama Git del repositorio.",
-        "system.lakeflow.job_task_run_timeline con la información y permisos necesarios."
+        "Use the Lakeflow task-run timeline, aggregate run intervals as needed, and join task identifiers with result information.",
+        "Use `system.billing.list_prices` to find the completion timestamp of each task.",
+        "Read `DESCRIBE HISTORY` from a table and assume every commit corresponds to one workflow task.",
+        "Use the notebook path as the unique run ID because a notebook only runs once."
       ],
-      "answer": "D",
-      "explanation": "Las system tables lakeflow conservan actividad y timeline de Jobs/tasks para análisis agregados y correlación operacional.",
+      "answer": "A",
+      "explanation": "Las system tables de Lakeflow dan timelines de ejecución de Jobs y tasks, con identificadores que permiten agregaciones y cálculo de tiempos de actividad.",
       "whyWrong": [
-        "Los precios no contienen el estado de cada ejecución.",
-        "El histórico Delta guarda commits de una tabla, no ejecuciones de Jobs.",
-        "Git no contiene automáticamente un log de cada task ejecutada.",
-        ""
+        "",
+        "Pricing history does not track task lifecycle.",
+        "Un commit de tabla no equivale de forma obligatoria a una tarea de workflow.",
+        "Un notebook puede ejecutarse miles de veces y desde tareas distintas."
       ],
       "source": "https://docs.databricks.com/aws/en/admin/system-tables/jobs",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "SELECT workspace_id, job_id, run_id, task_key,\n       period_start_time, period_end_time\nFROM system.lakeflow.job_task_run_timeline",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-031",
       "domain": "04",
       "objective": "04.03",
       "title": "Expectations en event log",
-      "stem": "Un pipeline Lakeflow aplica reglas de calidad. El dashboard muestra caída de registros válidos. ¿Dónde investigar por flujo y actualización?",
+      "stem": "A Lakeflow pipeline applies three expectations to customer records. A dashboard must show dropped rows and violated expectations by flow and update, not merely the status of the overall pipeline. Where is the correct source?",
       "options": [
-        "En el campo copyright del notebook.",
-        "En la lista de usuarios conectados a la consola.",
-        "Los eventos flow_progress del event log y su información de data_quality.expectations.",
-        "Únicamente en los archivos Parquet del catálogo Gold."
+        "Count only files present in the Silver table after the update.",
+        "Parse `flow_progress` event log details including data_quality metrics and expectation-level counts.",
+        "Inspect billing SKU names for each notebook in the pipeline.",
+        "Use the latest Git commit date as the proxy for event timestamps."
       ],
-      "answer": "C",
-      "explanation": "El event log guarda avances y métricas estructuradas de expectativas que permiten relacionar tasas de rechazo con flows y updates.",
+      "answer": "B",
+      "explanation": "Los eventos de progreso de Lakeflow contienen métricas estructuradas de calidad, que permiten relacionar reglas, flows y updates.",
       "whyWrong": [
-        "Metadatos de notebook no reflejan métricas de calidad.",
-        "Usuarios conectados no explican cuántas filas incumplen expectativas.",
+        "El número de archivos no indica rechazos por expectativa ni actualización.",
         "",
-        "Gold no expone automáticamente las métricas de reglas."
+        "La facturación no contiene el detalle de violaciones de calidad.",
+        "Un commit de código no mide la evolución del procesamiento de registros."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/monitor-event-logs",
-      "code": "SELECT timestamp, event_type, details\nFROM event_log('id-pipeline')\nWHERE event_type='flow_progress';",
+      "code": "SELECT timestamp, event_type, details\nFROM event_log('pipeline-id')\nWHERE event_type = 'flow_progress';",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-032",
       "domain": "04",
       "objective": "04.04",
       "title": "SLA de frescura, Job en verde",
-      "stem": "El Job diario completa todas las tasks con éxito, pero Gold no recibe datos desde hace dos días porque la fuente dejó de publicar. ¿Qué control detecta realmente el incumplimiento?",
+      "stem": "A SQL alert must trigger when the quality score is below 80 on EACH of the last three fully completed business days. The source query already returns exactly one score per day, excluding today. Which condition correctly catches three consecutive low scores?",
       "options": [
-        "Notificación únicamente cuando la task termina FAILED.",
-        "Aumentar el tiempo máximo del Job sin consultar datos.",
-        "Contar la cantidad de notebooks guardados.",
-        "Alerta sobre fecha máxima de evento o actualización y umbral de frescura, ejecutada periódicamente."
+        "`MIN(avg_quality) < 80` because the minimum identifies all low days.",
+        "`AVG(avg_quality) < 80` because averaging forces every score below the threshold.",
+        "`MAX(avg_quality) < 80 AND COUNT(*) = 3` because the highest of three values must be below 80.",
+        "`COUNT(*) = 3` because three rows guarantee that all scores are low."
       ],
-      "answer": "D",
-      "explanation": "La frescura es una propiedad del dato, independiente del estado de un proceso. Una SQL Alert puede evaluar el lag y notificar si supera el SLO.",
+      "answer": "C",
+      "explanation": "Para que todos los tres días estén por debajo del umbral, el máximo también debe estarlo. COUNT(*)=3 evita aceptar accidentalmente muestras incompletas.",
       "whyWrong": [
-        "Un Job SUCCESS puede producir cero datos.",
-        "Aumentar timeout no detecta falta de novedades.",
-        "El número de notebooks no indica frescura de la tabla.",
-        ""
+        "Un único día bajo haría TRUE aunque los otros dos superasen 80.",
+        "Una media menor que 80 puede incluir valores individuales mayores.",
+        "",
+        "Comprobar el recuento no verifica el valor de calidad."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/alerts/",
-      "code": "SELECT timestampdiff(MINUTE, max(event_time), current_timestamp()) lag_min\nFROM dev.gold.orders;",
+      "code": "WITH recent AS (\n SELECT day, avg_quality\n FROM daily_quality\n WHERE day < current_date()\n ORDER BY day DESC LIMIT 3\n)\nSELECT ??? FROM recent",
       "difficulty": "hard",
       "type": "code",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-033",
       "domain": "04",
       "objective": "04.05",
       "title": "Permisos diferentes entre UI y Job",
-      "stem": "Un notebook lee UC desde la sesión de la persona que lo creó. El mismo notebook programado da PERMISSION_DENIED para USE SCHEMA. ¿Cuál es la primera investigación?",
+      "stem": "The analyst who created a notebook can query `prod.finance.invoices` interactively, but the same SQL fails in a scheduled job with a `PERMISSION_DENIED: USE SCHEMA` error. The job runs as service principal `sp_etl_prod`. Which TWO investigations are most relevant?",
       "options": [
-        "Verificar la identidad run-as del Job y sus privilegios efectivos sobre UC.",
-        "Borrar todas las tablas de system.billing.",
-        "Desactivar autoscaling porque consume más recursos.",
-        "Añadir una operación CACHE antes del SELECT."
+        "Check that sp_etl_prod has USE CATALOG and USE SCHEMA in addition to the required table SELECT.",
+        "Inspect the Job run-as identity and whether it is the same security principal as the interactive user.",
+        "Clear the browser cache of the notebook author.",
+        "Add more Spark workers to give the query permission to resolve the schema.",
+        "Run VACUUM on invoices so the service principal can bypass missing USE SCHEMA."
       ],
-      "answer": "A",
-      "explanation": "Las credenciales efectivas de una ejecución programada pueden diferir de las interactivas; los permisos UC se comprueban sobre la identidad de ejecución.",
+      "answer": "AB",
+      "explanation": "Un Job puede usar una identidad distinta de la sesión interactiva. UC exige permisos de navegación y operación para la identidad real de ejecución.",
       "whyWrong": [
         "",
-        "Facturación no concede accesos.",
-        "Autoscaling no corrige permisos.",
-        "CACHE no altera los privilegios UC."
+        "",
+        "Los grants UC se evalúan en servidor, no en la caché visual del navegador.",
+        "Escalar compute no concede privilegios.",
+        "VACUUM no corrige permisos UC de navegación."
       ],
-      "source": "https://docs.databricks.com/aws/en/jobs/",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
+      "code": "Principal interactive: analyst@example.com\nJob run_as: sp_etl_prod\nTable: prod.finance.invoices\nError: insufficient privileges to USE SCHEMA",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-034",
       "domain": "04",
       "objective": "04.02",
       "title": "API con paginación",
-      "stem": "Tu script de monitorización consulta Runs API para un Job activo y siempre registra exactamente los primeros resultados de la lista. ¿Qué error de diseño es más probable?",
+      "stem": "A monitoring service lists job runs through the Jobs API. It receives 100 objects per request and misses older runs, although the workspace UI displays them. The service must produce a complete audit for a three-month window. What correction addresses the design flaw?",
       "options": [
-        "Las peticiones GET siempre borran los estados anteriores.",
-        "No se ha recorrido la paginación de la API y quedan ejecuciones fuera del resultado.",
-        "La API únicamente devuelve un máximo permanente de 10 ejecuciones.",
-        "El checkpoint de Spark impide leer ejecuciones históricas del Job."
+        "Stop after the first page because Jobs API always returns the complete history.",
+        "Follow returned pagination state/page tokens until all runs in the requested period are gathered.",
+        "Reset every job's checkpoint so the API can expose older executions.",
+        "Recreate job_id=112 to make run IDs sequential without gaps."
       ],
       "answer": "B",
-      "explanation": "Los endpoints de listado pueden paginar; la integración debe seguir páginas o tokens hasta completar la ventana consultada.",
+      "explanation": "La integración debe seguir el mecanismo de paginación publicado por la versión de Jobs API. No debe confundir un límite por página con un límite del historial existente.",
       "whyWrong": [
-        "Una lectura GET no implica borrar historial.",
+        "El listado está sujeto a paginación; una página puede ser parcial.",
         "",
-        "No hay una regla universal que limite toda consulta histórica a diez.",
-        "El checkpoint de Spark no controla la API de Jobs."
+        "Los checkpoints de streaming no controlan la paginación de Jobs API.",
+        "Recrear el Job no restaura ejecuciones omitidas por paginación y puede perder continuidad operativa."
       ],
-      "source": "https://docs.databricks.com/aws/en/admin/system-tables/jobs",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/api/workspace/jobs/listruns",
+      "code": "GET /api/2.2/jobs/runs/list?job_id=112\n# Response includes has_more / next_page_token semantics",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     }
   ]
 }
