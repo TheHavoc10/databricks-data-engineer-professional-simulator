@@ -1,0 +1,400 @@
+{
+ "name": "Escenarios avanzados originales",
+ "batch": 1,
+ "questions": [
+  {
+   "id": "AV-001",
+   "objective": "01.09",
+   "domain": "01",
+   "title": "If/else and dynamic task values",
+   "stem": "An upstream validation task sets row_count=0 using dbutils.jobs.taskValues.set. A conditional task uses {{tasks.validation.values.row_count}} > 0, with true linked to publish and false linked to notify_empty. What will execute?",
+   "code": "",
+   "options": [
+    "publish and notify_empty, in parallel",
+    "notify_empty only",
+    "publish only, because the task completed successfully",
+    "Neither: task values cannot be referenced by conditions"
+   ],
+   "answer": "B",
+   "explanation": "El valor 0 no supera 0. La condición elige la rama falsa; la otra queda excluida.",
+   "whyWrong": [
+    "Las ramas If/else no se ejecutan simultáneamente.",
+    "",
+    "Que el upstream termine con éxito no convierte 0 > 0 en verdadero.",
+    "Las condiciones admiten referencias dinámicas a valores de tareas."
+   ],
+   "source": "https://docs.databricks.com/aws/en/jobs/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-002",
+   "objective": "01.09",
+   "domain": "01",
+   "title": "For each and variable concurrency",
+   "stem": "A job processes an input array of tenant IDs. Each tenant should appear as an independently tracked iteration, with at most three active simultaneously. The number of tenants changes daily. What is the preferred design?",
+   "code": "",
+   "options": [
+    "Three fixed notebook tasks, one per execution worker",
+    "A single notebook with a Python loop over every tenant",
+    "A For each task with a nested task and concurrency set to three",
+    "An SQL expectation on tenant_id"
+   ],
+   "answer": "C",
+   "explanation": "For each itera sobre una colección, lanza una tarea anidada por elemento y controla concurrencia mediante configuración.",
+   "whyWrong": [
+    "Tres tareas fijas no modelan automáticamente la lista dinámica.",
+    "No expone el seguimiento de cada iteración como task del workflow.",
+    "",
+    "Las expectativas comprueban registros, no orquestan iteraciones."
+   ],
+   "source": "https://docs.databricks.com/aws/en/jobs/for-each",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-003",
+   "objective": "03.01",
+   "domain": "03",
+   "title": "Rolling four-event total",
+   "stem": "A PySpark DataFrame has unique event_ts values within each device_id. The engineer needs the sum of the current event and exactly the three preceding events, irrespective of how much clock time passed. Which window frame is correct?",
+   "code": "w = Window.partitionBy(\"device_id\").orderBy(\"event_ts\").rowsBetween(-3, 0)\ndf.withColumn(\"rolling_amount\", F.sum(\"amount\").over(w))",
+   "options": [
+    "rangeBetween(-3,0)",
+    "rowsBetween(-3,0)",
+    "rowsBetween(Window.unboundedPreceding,0)",
+    "groupBy('device_id').agg(sum(...))"
+   ],
+   "answer": "B",
+   "explanation": "ROWS define posiciones físicas relativas dentro de cada partición ordenada: tres filas previas más la actual.",
+   "whyWrong": [
+    "RANGE usa distancias de valores, no número fijo de filas.",
+    "",
+    "Produce un acumulado desde el primer registro.",
+    "Colapsa cada grupo y no calcula rolling por evento."
+   ],
+   "source": "https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.Window.rowsBetween.html",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-004",
+   "objective": "01.12",
+   "domain": "01",
+   "title": "Finalized windows to Delta",
+   "stem": "A streaming query computes one-minute event-time windows. Consumers must never see intermediate totals, and lateness is bounded with a watermark. Which output mode is appropriate for the Delta sink?",
+   "code": "",
+   "options": [
+    "Update because every microbatch contains the finalized count",
+    "Complete to rewrite all windows on each trigger",
+    "Append, emitting windows after the watermark allows finalization",
+    "Continuous mode without a checkpoint"
+   ],
+   "answer": "C",
+   "explanation": "Append con ventanas watermarked solo publica agregados cuando la ventana se considera completa según progreso de watermark.",
+   "whyWrong": [
+    "Update puede emitir agregados parciales.",
+    "No representa por sí solo emisiones de ventanas finalizadas y la compatibilidad con Delta sink depende del modo.",
+    "",
+    "El trigger y el checkpoint no sustituyen la semántica del output mode."
+   ],
+   "source": "https://docs.databricks.com/aws/en/structured-streaming/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-005",
+   "objective": "01.12",
+   "domain": "01",
+   "title": "Stateful operations: choose two",
+   "stem": "A pipeline uses event-time tumbling windows and a ten-minute watermark. Which TWO statements describe its behavior?",
+   "code": "",
+   "options": [
+    "The watermark is driven by observed event time, not simply server wall-clock time",
+    "Every event received 10 min after its own timestamp must be dropped regardless of other data",
+    "The watermark can bound the retained state of supported streaming aggregations",
+    "A watermark guarantees that every out-of-order event will be included",
+    "Watermarks replace checkpoint storage after every trigger"
+   ],
+   "answer": "AC",
+   "explanation": "El watermark se relaciona con event-time y permite que las operaciones stateful acoten su estado y finalicen ventanas; no es una resta simple respecto al reloj.",
+   "whyWrong": [
+    "",
+    "El watermark depende del máximo tiempo de evento observado y del operador.",
+    "",
+    "Puede haber eventos demasiado tardíos.",
+    "El checkpoint es independiente y necesario para recuperación."
+   ],
+   "source": "https://docs.databricks.com/aws/en/structured-streaming/watermarks",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-006",
+   "objective": "01.05",
+   "domain": "01",
+   "title": "Scheduled incremental ingestion",
+   "stem": "A company wants a job to run every 15 minutes, process pending files via Auto Loader, then stop compute until the next scheduled run. It must remember which files were already processed. Choose the most suitable design.",
+   "code": ".trigger(availableNow=True)\n.option(\"checkpointLocation\", \"dbfs:/checkpoints/bronze\")",
+   "options": [
+    "processingTime='15 minutes' in an always-running query",
+    "AvailableNow in a scheduled Job with a persisted checkpoint",
+    "Delete checkpoint every 15 minutes and read files in batch",
+    "Use a continuous processing trigger and rely on auto-termination"
+   ],
+   "answer": "B",
+   "explanation": "AvailableNow consume datos pendientes y finaliza; el checkpoint persistente permite retomar en la siguiente ejecución.",
+   "whyWrong": [
+    "La ejecución continuaría activa entre intervalos.",
+    "",
+    "Pierde continuidad y favorece reprocesamiento.",
+    "No ofrece la semántica de ejecutar y terminar tras procesar lo disponible."
+   ],
+   "source": "https://docs.databricks.com/aws/en/structured-streaming/",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-007",
+   "objective": "01.12",
+   "domain": "01",
+   "title": "At-least-once REST writes",
+   "stem": "A foreachBatch handler posts invoice totals to an external API. The API acknowledges a batch, then the driver crashes before the microbatch is committed. How can the design avoid duplicate invoices?",
+   "code": "",
+   "options": [
+    "Generate a fresh random invoice key on every retry",
+    "Use an idempotency key derived from the batch/business identifier and deduplicate on the receiving side",
+    "Remove checkpointLocation so Spark forgets the batch",
+    "Assume an HTTP 200 guarantees Spark has committed its progress"
+   ],
+   "answer": "B",
+   "explanation": "foreachBatch ofrece semántica al menos una vez para efectos externos; el receptor debe soportar reintento idempotente.",
+   "whyWrong": [
+    "Generar una clave nueva impide reconocer reintentos.",
+    "",
+    "Esto favorece reprocesamientos no controlados.",
+    "El éxito externo y el commit de checkpoint no son una transacción atómica."
+   ],
+   "source": "https://docs.databricks.com/aws/en/structured-streaming/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-008",
+   "objective": "01.04",
+   "domain": "01",
+   "title": "Auto Loader schema drift: choose two",
+   "stem": "New JSON objects contain an additional promo_code column and occasional type mismatches in order_total. In Bronze, new columns must eventually be added to the inferred schema while unexpected values remain available for investigation. Choose TWO options.",
+   "code": "",
+   "options": [
+    "cloudFiles.schemaEvolutionMode = addNewColumns",
+    "Set checkpointLocation to an empty random path for every run",
+    "cloudFiles.schemaEvolutionMode = failOnNewColumns",
+    "Configure rescuedDataColumn for unexpected fields and type mismatches",
+    "Enable VACUUM on the landing folder"
+   ],
+   "answer": "AD",
+   "explanation": "addNewColumns permite evolucionar el esquema, potencialmente con reinicio; rescuedDataColumn preserva datos discordantes en una columna accesible.",
+   "whyWrong": [
+    "",
+    "Perderías el estado de procesamiento.",
+    "No añade columnas automáticamente.",
+    "",
+    "VACUUM no es una opción de parseo de Auto Loader."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-009",
+   "objective": "03.01",
+   "domain": "03",
+   "title": "SQL three-valued logic",
+   "stem": "A query includes `WHERE region = 'EU' OR region = NULL`. The analyst wants rows where region is EU or null. What minimal edit fixes the predicate?",
+   "code": "",
+   "options": [
+    "Replace `region = NULL` with `region IS NULL`",
+    "Use `region <=> NULL` but leave the WHERE untouched",
+    "Replace OR with AND",
+    "Use `region = 'NULL'`"
+   ],
+   "answer": "A",
+   "explanation": "Las comparaciones de igualdad con SQL NULL producen UNKNOWN, no TRUE. IS NULL comprueba ausencia real del valor.",
+   "whyWrong": [
+    "",
+    "El operador <=> podría servir, pero el cambio pedido del predicado es IS NULL; esta opción contradice dejar el WHERE sin cambiar.",
+    "EU y NULL son condiciones mutuamente excluyentes.",
+    "Esto selecciona la cadena literal, no valores SQL NULL."
+   ],
+   "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-010",
+   "objective": "03.02",
+   "domain": "03",
+   "title": "VARIANT path and absent key",
+   "stem": "A Delta table stores a VARIANT event object. A filter selects `event:state::STRING = 'ready'`. How do absent and JSON-null state values affect that predicate?",
+   "code": "SELECT event_id FROM events WHERE event:state::STRING = 'ready'",
+   "options": [
+    "Both automatically match 'ready' through implicit coercion",
+    "The entire query fails because nested VARIANT paths cannot be compared",
+    "They do not satisfy the equality; only rows with state castable to 'ready' match",
+    "The JSON-null state is converted to the text 'ready' while absent keys remain NULL"
+   ],
+   "answer": "C",
+   "explanation": "Al extraer/castear una ruta nula o ausente, el predicado no es TRUE y WHERE la excluye.",
+   "whyWrong": [
+    "Ni ausencia ni JSON null se convierten en ready.",
+    "Las rutas pueden castearse a valores escalares.",
+    "",
+    "No existe esa conversión implícita."
+   ],
+   "source": "https://docs.databricks.com/aws/en/semi-structured/variant",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-011",
+   "objective": "01.07",
+   "domain": "01",
+   "title": "AUTO CDC composite sequencing",
+   "stem": "A CDC source produces two updates at the same change_timestamp but distinct log_sequence numbers. Updates can arrive out of order. How should the sequence be configured?",
+   "code": "SEQUENCE BY STRUCT(change_timestamp, log_sequence)",
+   "options": [
+    "Use track_history_column_list for both ordering attributes",
+    "Use `SEQUENCE BY STRUCT(change_timestamp, log_sequence)`",
+    "Deduplicate on change_timestamp, dropping one of the updates",
+    "Use `SEQUENCE BY current_timestamp()` at ingestion"
+   ],
+   "answer": "B",
+   "explanation": "STRUCT permite ordenar lexicográficamente por timestamp y luego por secuencia, resolviendo empates coherentemente.",
+   "whyWrong": [
+    "Ese parámetro decide qué columnas historizar, no orden de llegada.",
+    "",
+    "Se perdería un cambio legítimo.",
+    "El orden de recepción no representa necesariamente el orden transaccional."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/cdc",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-012",
+   "objective": "01.07",
+   "domain": "01",
+   "title": "SCD Type 2 historical tracking",
+   "stem": "A customer source changes address, preference and credit status. Legal requires a history of each version and its effective interval. Which AUTO CDC option meets the requirement?",
+   "code": "",
+   "options": [
+    "stored_as_scd_type=1 with no history columns",
+    "stored_as_scd_type=2 to maintain historical versions and __START_AT / __END_AT",
+    "Add a manually generated runtime timestamp while always overwriting customer rows",
+    "Default AUTO CDC behavior, without specifying a type, automatically stores all history"
+   ],
+   "answer": "B",
+   "explanation": "SCD2 mantiene versiones históricas con intervalos de validez basados en la secuencia del CDC.",
+   "whyWrong": [
+    "Type 1 sobreescribe valores vigentes.",
+    "",
+    "Una fecha de actualización no retiene por sí sola el valor anterior.",
+    "El modo predeterminado no debe asumirse como SCD2."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/cdc",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-013",
+   "objective": "03.04",
+   "domain": "03",
+   "title": "Expectation failure scope",
+   "stem": "A triggered Lakeflow pipeline contains two independent flows. An expectation with `ON VIOLATION FAIL UPDATE` fails on flow A, while flow B processes unrelated data. Which outcome is consistent with the documented semantics?",
+   "code": "",
+   "options": [
+    "All independent flows must roll back regardless of their outcome",
+    "The invalid records are automatically moved to a quarantine dataset",
+    "Flow A fails and rolls back its update; independent flow B can update separately",
+    "Both flows complete and merely record warnings"
+   ],
+   "answer": "C",
+   "explanation": "Las expectativas FAIL provocan fallo de actualización del flujo afectado; no implican necesariamente rollback de todos los flujos independientes.",
+   "whyWrong": [
+    "El fail opera sobre el flujo que incumple; los otros flujos pueden continuar.",
+    "FAIL no crea automáticamente datasets de cuarentena.",
+    "",
+    "Ese es el modo WARN, no FAIL."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-014",
+   "objective": "03.04",
+   "domain": "03",
+   "title": "Quarantine with nullable amount",
+   "stem": "A pipeline defines valid orders as `amount > 0 AND customer_id IS NOT NULL`. A second flow must capture invalid records, including rows whose amount is NULL. Which filter is complete?",
+   "code": "SELECT * FROM bronze_orders\nWHERE amount <= 0 OR amount IS NULL OR customer_id IS NULL",
+   "options": [
+    "amount <= 0 OR customer_id IS NULL",
+    "amount <= 0 OR amount IS NULL OR customer_id IS NULL",
+    "amount = NULL OR customer_id IS NULL",
+    "amount > 0 AND customer_id IS NULL"
+   ],
+   "answer": "B",
+   "explanation": "El inverso de un contrato con predicado nullable requiere contemplar expresamente los NULL de amount.",
+   "whyWrong": [
+    "Omite amount NULL por la lógica de tres valores.",
+    "",
+    "La igualdad con NULL no identifica valores nulos.",
+    "Omite importes inválidos con customer_id presente."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-015",
+   "objective": "08.01",
+   "domain": "08",
+   "title": "Temp view between tasks",
+   "stem": "A notebook creates temp view `tmp_sales`. Another notebook task runs on an independent serverless compute instance and cannot resolve `tmp_sales`. What is the robust handoff?",
+   "code": "",
+   "options": [
+    "Run spark.catalog.refreshTable('tmp_sales') in the second task",
+    "Write intermediate results to a Unity Catalog table and reference its three-part name",
+    "Use global_temp because it persists across independent serverless instances",
+    "Pass the DataFrame as a Python global variable between tasks"
+   ],
+   "answer": "B",
+   "explanation": "Una tabla persistida y gobernada en UC es visible desde tareas con permisos, mientras las vistas temporales son de sesión.",
+   "whyWrong": [
+    "La vista de sesión no existe en el otro proceso.",
+    "",
+    "Global temp views tampoco cruzan sesiones Spark de instancias independientes.",
+    "Los espacios de memoria de las tareas son diferentes."
+   ],
+   "source": "https://docs.databricks.com/aws/en/jobs/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  }
+ ]
+}
