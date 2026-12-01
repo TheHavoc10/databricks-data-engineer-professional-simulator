@@ -10,20 +10,20 @@
       "title": "Diagnosis de OOM en shuffle",
       "stem": "A Spark Job joining two Delta datasets fails with ExecutorLostFailure and OOM on a single reduce task. A physical plan indicates SortMergeJoin; Spark UI shows one task has 25x the median shuffle-read bytes and massive disk spill. Which two diagnostic steps should be performed before simply scaling compute?",
       "options": [
-        "Inspect the frequency distribution of account_id and the long-running stage's partition/task metrics for skew.",
-        "Review the physical join strategy and whether a small side could be broadcast or the skew handled by supported optimizations.",
-        "Increase all executor memory limits permanently without collecting baseline metrics.",
         "Run VACUUM on both tables, assuming it merges the skewed keys into equal ranges.",
-        "Disable all statistics and query profiling so Spark makes a simpler plan."
+        "Increase all executor memory limits permanently without collecting baseline metrics.",
+        "Review the physical join strategy and whether a small side could be broadcast or the skew handled by supported optimizations.",
+        "Disable all statistics and query profiling so Spark makes a simpler plan.",
+        "Inspect the frequency distribution of account_id and the long-running stage's partition/task metrics for skew."
       ],
-      "answer": "AB",
+      "answer": "CE",
       "explanation": "Skew produce unas pocas tareas desproporcionadas. Investigar distribución de claves y plan físico permite evaluar AQE, broadcast, salting u otros cambios coherentes antes de escalar indiscriminadamente.",
       "whyWrong": [
-        "",
-        "",
-        "Puede ocultar temporalmente el problema sin confirmar causa ni escalabilidad.",
         "VACUUM no corrige la distribución lógica de claves del join.",
-        "Quitar métricas no soluciona el cuello de botella ni ayuda al diagnóstico."
+        "Puede ocultar temporalmente el problema sin confirmar causa ni escalabilidad.",
+        "",
+        "Quitar métricas no soluciona el cuello de botella ni ayuda al diagnóstico.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/queries/query-profile",
       "code": "fact_events JOIN dim_accounts ON account_id\n# Spark UI: median task shuffle read 80 MB\n# one task shuffle read: 2,200 MB",
@@ -39,17 +39,17 @@
       "title": "Repair run tras escritura parcial",
       "stem": "A workflow has three tasks: ingest writes Bronze, transform applies a MERGE to Silver, and publish invokes an external billing API. Publish fails after the API acknowledged some invoices. The operator plans to repair the failed run without repeating successful tasks. What must be established first?",
       "options": [
+        "Verify which tasks Repair will rerun and make the external publish step idempotent using durable business keys.",
         "Repair always rolls back successful Bronze/Silver commits and external side effects automatically.",
         "Repair only rewrites the DAG metadata and can never rerun any task.",
-        "Verify which tasks Repair will rerun and make the external publish step idempotent using durable business keys.",
         "Delete the source checkpoint to make all inputs appear unprocessed."
       ],
-      "answer": "C",
+      "answer": "A",
       "explanation": "Repair Run no es un rollback transaccional del workflow. Las tareas con efectos externos deben tener claves de idempotencia o reconciliación, y el operador ha de conocer el alcance del reintento.",
       "whyWrong": [
+        "",
         "Las operaciones ya confirmadas no se revierten automáticamente con Repair Run.",
         "Repair reejecuta tareas según la selección y dependencias.",
-        "",
         "Puede provocar duplicados y empeora el problema de efectos externos."
       ],
       "source": "https://docs.databricks.com/aws/en/jobs/repair-job-failures",
@@ -66,18 +66,18 @@
       "title": "Validar sin ejecutar el Job",
       "stem": "A bundle project defines `etl_job` in resources/jobs.yml and targets `dev` and `prod`. CI needs to validate its configuration first, then deploy to dev and finally trigger the deployed job resource. Which command sequence is correctly ordered?",
       "options": [
-        "`databricks bundle validate -t dev`; `databricks bundle deploy -t dev`; `databricks bundle run etl_job -t dev`.",
+        "`databricks bundle deploy -t prod` followed by run on dev without any validation.",
         "`databricks bundle run etl_job -t dev`; `databricks bundle destroy -t dev`; `databricks bundle validate -t dev`.",
-        "`git merge -t dev`; `databricks bundle validate etl_job`; `spark-submit --deploy target`.",
-        "`databricks bundle deploy -t prod` followed by run on dev without any validation."
+        "`databricks bundle validate -t dev`; `databricks bundle deploy -t dev`; `databricks bundle run etl_job -t dev`.",
+        "`git merge -t dev`; `databricks bundle validate etl_job`; `spark-submit --deploy target`."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "Declarative Automation Bundles ofrece validate, deploy y run como operaciones separadas. Target determina configuración/entorno, y run referencia la clave del recurso desplegado.",
       "whyWrong": [
-        "",
+        "Despliega al entorno incorrecto y omite la fase de validación prevista.",
         "Inicia antes de desplegar y después destruye recursos.",
-        "git merge no emplea target de Bundle y los comandos no corresponden al ciclo Bundles.",
-        "Despliega al entorno incorrecto y omite la fase de validación prevista."
+        "",
+        "git merge no emplea target de Bundle y los comandos no corresponden al ciclo Bundles."
       ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "code": "bundle:\n  name: retail-platform\ninclude:\n  - resources/*.yml\ntargets:\n  dev: {mode: development}\n  prod: {mode: production}",
@@ -93,16 +93,16 @@
       "title": "Git Merge y despliegue",
       "stem": "A developer edits a Git folder in a Databricks workspace, commits a feature branch and pushes it. The production deployment pipeline is triggered only from approved merges into main. Where should the actual peer-reviewed branch merge happen?",
       "options": [
-        "Inside a workspace `git pull` operation, which automatically performs peer review.",
         "Via a pull request in the external Git provider, then run CI and deploy the reviewed commit/artifact.",
+        "Inside a workspace `git pull` operation, which automatically performs peer review.",
         "By cloning the feature branch into a second workspace; Clone automatically merges branches.",
         "By changing the Job run-as principal so it acquires permission to merge to main."
       ],
-      "answer": "B",
+      "answer": "A",
       "explanation": "El proveedor Git gestiona PRs, reviews y merges; un proceso CI/CD despliega el commit aprobado. Un Git folder del workspace es entorno de trabajo, no el control de release.",
       "whyWrong": [
-        "Pull actualiza el árbol de trabajo pero no sustituye una revisión y merge de PR.",
         "",
+        "Pull actualiza el árbol de trabajo pero no sustituye una revisión y merge de PR.",
         "Clone crea una copia, no integra ramas.",
         "La identidad de Job no efectúa un merge de Git ni reemplaza política de revisión."
       ],
@@ -120,20 +120,20 @@
       "title": "Target de bundle mal parametrizado",
       "stem": "A CI deployment succeeds for both dev and prod targets, but a production notebook still reads the DEV catalog because it contains a literal `spark.table('dev.silver.orders')`. Which two changes best prevent environment drift?",
       "options": [
+        "Use spark.sql.shuffle.partitions=1 to force Spark to select the PROD catalog.",
         "Inject a catalog value from target configuration into the task and construct three-part table names from that runtime parameter.",
-        "Check resolved bundle configuration and run a post-deployment verification against the intended catalog.",
-        "Duplicate the full notebook for each environment and remove Git synchronization.",
         "Trust deployment SUCCESS as proof that no notebook contains environment constants.",
-        "Use spark.sql.shuffle.partitions=1 to force Spark to select the PROD catalog."
+        "Check resolved bundle configuration and run a post-deployment verification against the intended catalog.",
+        "Duplicate the full notebook for each environment and remove Git synchronization."
       ],
-      "answer": "AB",
+      "answer": "BD",
       "explanation": "Un target YAML por sí solo no cambia un literal en código. Es necesario parametrizar el notebook y comprobar la resolución real antes/después del despliegue.",
       "whyWrong": [
+        "Parámetros físicos Spark no alteran nombres literales de tablas.",
         "",
-        "",
-        "Copias divergentes impiden comprobar que DEV/PROD ejecutan el mismo código.",
         "Un deploy válido no demuestra que la lógica use el parámetro correcto.",
-        "Parámetros físicos Spark no alteran nombres literales de tablas."
+        "",
+        "Copias divergentes impiden comprobar que DEV/PROD ejecutan el mismo código."
       ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
       "code": "targets:\n  dev:\n    variables: {catalog: dev}\n  prod:\n    variables: {catalog: prod}\n# notebook contains hardcoded 'dev.silver.orders'",
@@ -149,18 +149,18 @@
       "title": "Falla programado, funciona en notebook",
       "stem": "A notebook succeeds when run interactively by engineer@company.com but fails as a scheduled task running under `svc_data_prod` with `PERMISSION_DENIED: USE CATALOG` on `prod`. The same SQL Warehouse and notebook revision are used. Which explanation and remediation match this evidence?",
       "options": [
-        "The service principal must receive the required UC privileges on catalog/schema/tables; interactive privileges are not inherited automatically.",
+        "Rebuild every Delta table because UC requires new files for a different execution identity.",
         "Assign CAN MANAGE on the entire account to svc_data_prod rather than granting data read privileges.",
-        "The notebook is missing a sort hint; Spark maps that to a USE CATALOG error.",
-        "Rebuild every Delta table because UC requires new files for a different execution identity."
+        "The service principal must receive the required UC privileges on catalog/schema/tables; interactive privileges are not inherited automatically.",
+        "The notebook is missing a sort hint; Spark maps that to a USE CATALOG error."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "Los Jobs programados se ejecutan con su identidad run-as y sus permisos efectivos; hay que verificar los grants UC de esa identidad y el contexto de ejecución.",
       "whyWrong": [
-        "",
+        "UC evalúa autorización, no formato físico de archivos por identidad.",
         "Exceso de privilegios y no resuelve el principio de mínimo acceso sobre objetos.",
-        "Los hints del optimizador no determinan permisos UC.",
-        "UC evalúa autorización, no formato físico de archivos por identidad."
+        "",
+        "Los hints del optimizador no determinan permisos UC."
       ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "code": "Interactive identity: engineer@company.com\nScheduled run-as: svc_data_prod\nFailure: USE CATALOG prod",
