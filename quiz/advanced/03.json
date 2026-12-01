@@ -1,0 +1,398 @@
+{
+ "name": "Escenarios avanzados originales",
+ "batch": 3,
+ "questions": [
+  {
+   "id": "AV-031",
+   "objective": "01.11",
+   "domain": "01",
+   "title": "Schema testing with nullable flags",
+   "stem": "A PySpark function infers a JSON schema. The test should compare field names, types AND nullability, without collecting any DataFrame rows. Which assertion is most appropriate?",
+   "code": "from pyspark.testing.utils import assertSchemaEqual\nassertSchemaEqual(actual_df.schema, expected_schema, ignoreNullable=False)",
+   "options": [
+    "assertDataFrameEqual(df, empty_expected_df) because it checks only schema",
+    "assertSchemaEqual(df.schema, expected_schema, ignoreNullable=False)",
+    "assertSchemaEqual(df.schema, expected_schema, ignoreNullable=True)",
+    "assert df.count() == 0"
+   ],
+   "answer": "B",
+   "explanation": "assertSchemaEqual compara StructType; ignoreNullable=False incluye la nulabilidad en las diferencias.",
+   "whyWrong": [
+    "Puede comparar datos y no es una aserción exclusivamente de esquema.",
+    "",
+    "Ignora el requisito explícito de nulabilidad.",
+    "COUNT no valida nombres, tipos ni flags nullable."
+   ],
+   "source": "https://spark.apache.org/docs/latest/api/python/reference/pyspark.testing.html",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-032",
+   "objective": "06.01",
+   "domain": "06",
+   "title": "Shared Unity Catalog UDF permissions",
+   "stem": "A UC SQL UDF already exists in analytics.sec.mask_email. A colleague can SELECT the table and has USE CATALOG/USE SCHEMA, but gets permission denied when calling the function. What additional privilege is typically needed?",
+   "code": "",
+   "options": [
+    "CREATE FUNCTION on every schema in the metastore",
+    "EXECUTE on the function, with the necessary parent privileges",
+    "MODIFY on the source table",
+    "SELECT on system.billing.usage"
+   ],
+   "answer": "B",
+   "explanation": "Las UDFs persistidas en UC se usan desde distintos workspaces con los grants de acceso adecuados, incluido EXECUTE.",
+   "whyWrong": [
+    "Un consumidor no necesita crear la UDF.",
+    "",
+    "MODIFY habilita escritura, no invocación.",
+    "Una tabla del sistema es ajena a la función."
+   ],
+   "source": "https://docs.databricks.com/aws/en/udf/unity-catalog",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-033",
+   "objective": "01.02",
+   "domain": "01",
+   "title": "Wheel file on UC Volume in serverless",
+   "stem": "A serverless notebook must install a Python wheel at `/Volumes/analytics/shared/libs/parsers-2.1-py3-none-any.whl`. The wheel is trusted and the runtime supports local volume paths. Which command installs it directly?",
+   "code": "",
+   "options": [
+    "%pip install /Volumes/analytics/shared/libs/parsers-2.1-py3-none-any.whl",
+    "%pip install dbfs:/FileStore/libs/parsers-2.1-py3-none-any.whl automatically",
+    "spark.read.parquet('/Volumes/analytics/shared/libs/parsers-2.1-py3-none-any.whl')",
+    "%pip install parsers==2.1 without any configured index"
+   ],
+   "answer": "A",
+   "explanation": "La instalación directa puede referenciar la ruta del wheel en un volumen UC accesible para la sesión.",
+   "whyWrong": [
+    "",
+    "Hace referencia a otra ruta y modalidad de almacenamiento.",
+    "Un wheel no es una tabla Parquet.",
+    "No garantiza que el artefacto específico esté en el índice."
+   ],
+   "source": "https://docs.databricks.com/aws/en/udf/unity-catalog",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-034",
+   "objective": "08.03",
+   "domain": "08",
+   "title": "Declarative Automation Bundles directory layout",
+   "stem": "A team wants Git reviews of source changes separately from job schedule changes and wants reusable importable modules. Which repository layout is clearest?",
+   "code": "",
+   "options": [
+    "Store Python and all job resource YAML under tests/",
+    "Use one copy of source code per deployment target",
+    "Place a root databricks.yml, resource YAML files under resources/, and Python package under src/",
+    "Keep everything in a single notebook and serialize configuration in its outputs"
+   ],
+   "answer": "C",
+   "explanation": "La separación entre manifiesto, recursos y paquete Python facilita versionado, testing y promoción.",
+   "whyWrong": [
+    "Tests no debería contener la definición productiva de recursos.",
+    "Divergencia y duplicación entre entornos.",
+    "",
+    "No favorece testabilidad ni despliegue declarativo."
+   ],
+   "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-035",
+   "objective": "08.03",
+   "domain": "08",
+   "title": "Run a specific bundle resource",
+   "stem": "A pipeline resource key is `etl_pipeline`, deployed to target `staging`. A CI job must execute that resource under staging context. Which command is valid?",
+   "code": "databricks bundle validate -t staging\ndatabricks bundle deploy -t staging\ndatabricks bundle run etl_pipeline -t staging",
+   "options": [
+    "databricks run etl_pipeline --target staging",
+    "databricks bundle deploy etl_pipeline -t staging",
+    "databricks pipeline execute etl_pipeline --env staging",
+    "databricks bundle run etl_pipeline -t staging"
+   ],
+   "answer": "D",
+   "explanation": "bundle run inicia el recurso identificado por su clave bajo el target seleccionado.",
+   "whyWrong": [
+    "No es el grupo estándar de comandos de recursos bundle.",
+    "Deploy no inicia una ejecución.",
+    "No es la forma de CLI de bundle run.",
+    ""
+   ],
+   "source": "https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-036",
+   "objective": "08.04",
+   "domain": "08",
+   "title": "Pin release deterministically",
+   "stem": "A CI script runs `databricks repos update 123 --branch main` during every deployment. New commits may land on main between deployments. What does this mean for reproducibility?",
+   "code": "",
+   "options": [
+    "Each deployment can resolve to a different HEAD of main; pin a reviewed commit/tag or immutable artifact for reproducibility",
+    "The first update permanently pins main to its initial SHA",
+    "The command only updates metadata and never changes code",
+    "Git folders guarantee that main cannot receive new commits after the first deployment"
+   ],
+   "answer": "A",
+   "explanation": "Desplegar por una rama móvil permite que distintos commits se utilicen en ejecuciones sucesivas.",
+   "whyWrong": [
+    "",
+    "Una rama móvil no fija la misma revisión para siempre.",
+    "El checkout de la rama puede actualizar el contenido.",
+    "No bloquean el repositorio remoto."
+   ],
+   "source": "https://docs.databricks.com/aws/en/repos/git-operations-with-repos",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-037",
+   "objective": "08.02",
+   "domain": "08",
+   "title": "Repair job using runtime overrides",
+   "stem": "A job failed due to a missing configuration key. The value is available for this incident but must not be persisted in the job definition. Only unsuccessful tasks should be rerun. What should the operator choose?",
+   "code": "",
+   "options": [
+    "Edit the saved task definition and rerun everything",
+    "Use a repair run with a supported parameter override for the retry",
+    "Delete the Job and create a copy with the new key",
+    "Clear all source checkpoints and then schedule another full job"
+   ],
+   "answer": "B",
+   "explanation": "Repair permite reintentos parciales según configuración; los overrides pueden aplicar al intento sin modificar la definición permanente.",
+   "whyWrong": [
+    "Persistiría el parámetro y reejecutaría tareas exitosas.",
+    "",
+    "No conserva la ejecución que se necesita reparar.",
+    "Puede provocar replay indeseado."
+   ],
+   "source": "https://docs.databricks.com/aws/en/jobs/repair-job-failures",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-038",
+   "objective": "04.02",
+   "domain": "04",
+   "title": "Pipeline update terminal state",
+   "stem": "A service obtains `pipeline_id` and `update_id`. It must poll only the status of that update. Which API and status check is correct?",
+   "code": "",
+   "options": [
+    "GET /api/2.0/pipelines/{pipeline_id}/updates/{update_id} and check the update state for completion, failure or cancellation",
+    "GET /api/2.0/pipelines/{pipeline_id} and assume IDLE means the specific update succeeded",
+    "GET Jobs API run result_state on a pipeline update without a job run_id",
+    "Query billing usage and treat zero DBUs as completed"
+   ],
+   "answer": "A",
+   "explanation": "El endpoint específico de updates ofrece estado de una actualización individual, distinto al estado del recurso pipeline.",
+   "whyWrong": [
+    "",
+    "El estado global de pipeline no identifica el resultado de una update concreta.",
+    "Se mezclan APIs de Jobs y Pipelines.",
+    "La facturación no es un estado terminal de actualización."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/updates",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-039",
+   "objective": "02.05",
+   "domain": "02",
+   "title": "Foreign catalog for live PostgreSQL access",
+   "stem": "A UC connection named `postgres_link` is available. Analysts want read-only access to the remote database sales_core without copying it. What DDL pattern should be used?",
+   "code": "CREATE FOREIGN CATALOG sales_live\nUSING CONNECTION postgres_link\nOPTIONS (database 'sales_core');",
+   "options": [
+    "CREATE CATALOG sales_core MANAGED LOCATION 's3://...'",
+    "CREATE FOREIGN CATALOG sales_live USING CONNECTION postgres_link OPTIONS (database 'sales_core')",
+    "CREATE CATALOG sales_live USING SHARE postgres_link.sales_core",
+    "CREATE VOLUME sales_live AS POSTGRESQL DATABASE sales_core"
+   ],
+   "answer": "B",
+   "explanation": "Lakehouse Federation expone una base de datos remota mediante conexión y catálogo foráneo de UC.",
+   "whyWrong": [
+    "Crea un catálogo gestionado, no uno federado.",
+    "",
+    "La sintaxis de share aplica a Delta Sharing, no a connection JDBC.",
+    "Los volúmenes no representan catálogos foráneos relacionales."
+   ],
+   "source": "https://docs.databricks.com/aws/en/query-federation/",
+   "difficulty": "hard",
+   "type": "code",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-040",
+   "objective": "09.01",
+   "domain": "09",
+   "title": "Iceberg registered in AWS Glue",
+   "stem": "A source Apache Iceberg table is registered in AWS Glue Data Catalog. Standard access compute forbids custom Spark catalog config, and governance through UC is required. What is a suitable read-only integration pattern?",
+   "code": "",
+   "options": [
+    "Create a Lakehouse Federation connection and UC foreign catalog for the supported Glue/Iceberg source",
+    "Enable Delta UniForm on the remote Iceberg table without changing it",
+    "Point spark.read.format('iceberg') at any S3 folder without a catalog",
+    "Disable Unity Catalog and let every user configure a personal Spark catalog"
+   ],
+   "answer": "A",
+   "explanation": "La federación soportada hacia Glue permite exponer objetos Iceberg como tablas foráneas gobernadas por UC.",
+   "whyWrong": [
+    "",
+    "UniForm se habilita sobre tablas Delta compatibles, no sobre Iceberg externo arbitrario.",
+    "No hay garantía de que se resuelvan metadatos de Glue así.",
+    "Incumple las restricciones de gobierno y compute."
+   ],
+   "source": "https://docs.databricks.com/aws/en/iceberg/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-041",
+   "objective": "09.02",
+   "domain": "09",
+   "title": "Fact grain and star schema: choose two",
+   "stem": "A retail Gold layer currently mirrors a normalized OLTP schema. Analysts need daily revenue by product and customer. Choose TWO sound dimensional modeling decisions.",
+   "code": "",
+   "options": [
+    "Create fact_order_line with one row per order line and additive measures",
+    "Keep every OLTP table unchanged because all star schemas require 3NF",
+    "Move all dimension attributes into event timestamp strings",
+    "Create wide customer/product dimensions with descriptive attributes and links from the fact",
+    "Use one row per customer as the fact grain for line-item revenue"
+   ],
+   "answer": "AD",
+   "explanation": "Una tabla de hechos con grano explícito y dimensiones desnormalizadas permite consultas analíticas sencillas sin multiplicar hechos.",
+   "whyWrong": [
+    "",
+    "El modelo estrella busca simplificar consultas analíticas.",
+    "No conserva semántica ni claves conformadas.",
+    "",
+    "Perderías hechos y granularidad transaccional."
+   ],
+   "source": "https://docs.databricks.com/aws/en/metric-views/",
+   "difficulty": "hard",
+   "type": "multi",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-042",
+   "objective": "09.02",
+   "domain": "09",
+   "title": "Reusable business semantics",
+   "stem": "Finance and Operations compute different definitions of net revenue in separate dashboards. The platform wants governed shared dimensions and measures, not necessarily a precomputed table. Which Databricks object best addresses this?",
+   "code": "",
+   "options": [
+    "Metric view with measures and dimensions standardized for consumers",
+    "A different materialized view for each dashboard, preserving differing measures",
+    "A ZORDER on the shared Delta table",
+    "A query result cache for the same SELECT string"
+   ],
+   "answer": "A",
+   "explanation": "Metric views centralizan medidas y dimensiones para consumo coherente; la materialización responde a otro problema.",
+   "whyWrong": [
+    "",
+    "No resuelve la inconsistencia de definiciones.",
+    "Layout físico no define semántica de KPI.",
+    "Cachear resultados no crea reglas de negocio gobernadas."
+   ],
+   "source": "https://docs.databricks.com/aws/en/metric-views/",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-043",
+   "objective": "01.06",
+   "domain": "01",
+   "title": "Non-deterministic expression in materialized view",
+   "stem": "A materialized view groups payments by date but adds `CURRENT_TIMESTAMP()` into every output row. Every update triggers a complete recomputation. Assuming other conditions are met, which minimal edit can make incremental refresh more feasible?",
+   "code": "",
+   "options": [
+    "Replace DECIMAL sums with approximate FLOAT sums",
+    "Remove CURRENT_TIMESTAMP() from the materialized query result",
+    "Force a random seed for CURRENT_TIMESTAMP()",
+    "Add DISTINCT on all columns including update_time"
+   ],
+   "answer": "B",
+   "explanation": "CURRENT_TIMESTAMP produce valores dependientes del momento de ejecución e introduce no determinismo; quitarla puede facilitar incrementalización.",
+   "whyWrong": [
+    "No elimina no determinismo y puede afectar precisión financiera.",
+    "",
+    "CURRENT_TIMESTAMP no acepta una semilla.",
+    "No vuelve determinista el timestamp dependiente del refresco."
+   ],
+   "source": "https://docs.databricks.com/aws/en/ldp/materialized-views",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-044",
+   "objective": "07.01",
+   "domain": "07",
+   "title": "Document a column without table recreation",
+   "stem": "A UC table `prod.sales.orders` contains column `customer_id`. The team wants an English column comment without recreating or reloading the table. Which SQL change is appropriate?",
+   "code": "",
+   "options": [
+    "ALTER TABLE prod.sales.orders ALTER COLUMN customer_id COMMENT 'Customer business key'",
+    "SET TBLPROPERTIES ('column.customer_id.comment'='...') as an arbitrary key",
+    "DELETE FROM prod.sales.orders WHERE customer_id IS NULL",
+    "GRANT COMMENT ON TABLE prod.sales.orders TO analysts"
+   ],
+   "answer": "A",
+   "explanation": "ALTER COLUMN COMMENT modifica el metadato de columna del catálogo sin reconstruir datos.",
+   "whyWrong": [
+    "",
+    "Una propiedad arbitraria no equivale al metadato de comentario de columna.",
+    "Borra datos, no documenta esquema.",
+    "No define el contenido del comentario."
+   ],
+   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/tags",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  },
+  {
+   "id": "AV-045",
+   "objective": "07.02",
+   "domain": "07",
+   "title": "UC privileges inherited from catalog",
+   "stem": "A group must read every table in all schemas in a catalog, including tables created later. The admin wants grants only at catalog level where inheritance is supported. What combination is needed?",
+   "code": "",
+   "options": [
+    "USE CATALOG, USE SCHEMA and SELECT on the catalog",
+    "SELECT on the catalog alone",
+    "MODIFY on catalog and USE CATALOG only",
+    "CREATE CATALOG on the metastore"
+   ],
+   "answer": "A",
+   "explanation": "La herencia de privilegios UC permite conceder a nivel catálogo permisos de navegación y lectura a objetos subordinados.",
+   "whyWrong": [
+    "",
+    "Faltan privilegios para resolver catálogo y esquema.",
+    "MODIFY no sustituye SELECT ni USE SCHEMA.",
+    "Es una capacidad administrativa para crear catálogos."
+   ],
+   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/tags",
+   "difficulty": "hard",
+   "type": "scenario",
+   "origin": "original avanzada 2026"
+  }
+ ]
+}
