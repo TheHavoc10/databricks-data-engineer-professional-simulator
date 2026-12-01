@@ -10,20 +10,20 @@
       "title": "Contrato JSON cambiante",
       "stem": "An e-commerce partner sends JSON objects with a stable core schema. Some new events contain an additional `delivery.instructions` field and an invalid string in an expected DECIMAL field. The team must preserve unexpected values for investigation while keeping Silver strongly typed. Which TWO actions are appropriate in Bronze?",
       "options": [
-        "Configure a rescued-data column to capture values that do not match the inferred or specified schema.",
         "Delete the unknown nested field from each incoming file before it reaches cloud storage.",
+        "Configure a rescued-data column to capture values that do not match the inferred or specified schema.",
+        "Run VACUUM on landing storage before each microbatch to fix schema drift.",
         "Preserve raw payload/ingestion metadata and apply typed validation in Silver with a quarantine path.",
-        "Use `DROP DUPLICATES` to repair malformed numeric types automatically.",
-        "Run VACUUM on landing storage before each microbatch to fix schema drift."
+        "Use `DROP DUPLICATES` to repair malformed numeric types automatically."
       ],
-      "answer": "AC",
+      "answer": "BD",
       "explanation": "La capa raw debe preservar información y registrar discrepancias; rescued data evita pérdida de valores inesperados mientras Silver aplica el contrato de tipos y separa filas inválidas.",
       "whyWrong": [
-        "",
         "Eliminarlo en origen destruye evidencia y capacidad de reproceso.",
         "",
-        "La deduplicación no convierte un valor inválido a DECIMAL.",
-        "VACUUM no es una herramienta para esquemas JSON ni landing raw."
+        "VACUUM no es una herramienta para esquemas JSON ni landing raw.",
+        "",
+        "La deduplicación no convierte un valor inválido a DECIMAL."
       ],
       "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
       "code": "raw = (spark.readStream.format(\"cloudFiles\")\n .option(\"cloudFiles.format\",\"json\")\n .option(\"cloudFiles.schemaLocation\",schema_dir)\n .load(landing_path))",
@@ -39,18 +39,18 @@
       "title": "CDC en Delta e Iceberg",
       "stem": "A managed Iceberg v3 table is used by Databricks SQL and several external Iceberg readers. A downstream Databricks pipeline needs incremental row changes including deletes. Which statement avoids an incorrect interoperability assumption?",
       "options": [
-        "Databricks can expose supported row changes through automatic CDF, but external Iceberg readers do not necessarily understand its Databricks-specific change interface.",
-        "Every engine implementing the Iceberg spec can read Databricks automatic CDF metadata without any special support.",
         "Converting the table to CSV makes row-level incremental DELETE events available as commits.",
-        "All Iceberg v3 tables automatically maintain a business SCD2 history with __START_AT and __END_AT."
+        "All Iceberg v3 tables automatically maintain a business SCD2 history with __START_AT and __END_AT.",
+        "Every engine implementing the Iceberg spec can read Databricks automatic CDF metadata without any special support.",
+        "Databricks can expose supported row changes through automatic CDF, but external Iceberg readers do not necessarily understand its Databricks-specific change interface."
       ],
-      "answer": "A",
+      "answer": "D",
       "explanation": "Se deben separar formato interoperable de tabla y API del change feed. En Databricks hay soporte documentado para CDF automático en casos compatibles, pero lectores externos pueden tener limitaciones.",
       "whyWrong": [
-        "",
-        "La interfaz de change feed de Databricks no es un contrato universal de terceros por ser Iceberg.",
         "CSV no conserva un log transaccional de cambios.",
-        "CDF y SCD2 son capacidades distintas y no se activan indistintamente."
+        "CDF y SCD2 son capacidades distintas y no se activan indistintamente.",
+        "La interfaz de change feed de Databricks no es un contrato universal de terceros por ser Iceberg.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/tables/features/change-data-feed",
       "code": "Source: UC managed Apache Iceberg v3 table\nConsumer A: Databricks pipeline\nConsumer B: third-party Iceberg engine",
@@ -66,18 +66,18 @@
       "title": "Ingesta continua desde PostgreSQL",
       "stem": "A company wants a near-real-time copy of PostgreSQL `inventory` into UC, including changes to existing rows and deletes. The source DBA can create a publication and grant logical replication privileges. What implementation correctly supports the required ongoing synchronization?",
       "options": [
-        "Use Lakeflow Connect's PostgreSQL managed ingestion with initial snapshot and logical replication prerequisites.",
-        "Create a foreign catalog and assume querying the remote table periodically generates an ordered CDC event log.",
         "Use Auto Loader directly on the PostgreSQL WAL TCP socket as if it were cloudFiles.",
-        "Query SELECT MAX(updated_at) hourly; this captures all DELETE operations."
+        "Query SELECT MAX(updated_at) hourly; this captures all DELETE operations.",
+        "Create a foreign catalog and assume querying the remote table periodically generates an ordered CDC event log.",
+        "Use Lakeflow Connect's PostgreSQL managed ingestion with initial snapshot and logical replication prerequisites."
       ],
-      "answer": "A",
+      "answer": "D",
       "explanation": "Lakeflow Connect utiliza requisitos específicos de PostgreSQL, incluidas publicaciones/slots y permisos, para snapshot inicial más cambios. Los deletes obligan a CDC o mecanismo equivalente.",
       "whyWrong": [
-        "",
-        "Lakehouse Federation proporciona consultas remotas, no un CDC gestionado con eventos ordenados.",
         "Auto Loader ingiere ficheros, no replicación lógica WAL por socket.",
-        "Los borrados físicos no aparecen en una consulta incremental por updated_at."
+        "Los borrados físicos no aparecen en una consulta incremental por updated_at.",
+        "Lakehouse Federation proporciona consultas remotas, no un CDC gestionado con eventos ordenados.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/postgresql",
       "code": "Source PostgreSQL:\n   inventory.items(id PK, stock, updated_at)\n   INSERT, UPDATE, DELETE throughout the day",
@@ -93,18 +93,18 @@
       "title": "Colaboración privada entre empresas",
       "stem": "Two health-research organizations want to estimate the intersection between patient cohorts. Neither organization may disclose raw patient identifiers to the other, and query results need disclosure controls. Which configuration is most appropriate?",
       "options": [
-        "Publish both raw tables using unrestricted Delta Sharing and rely on consumer ethics.",
-        "Run a Clean Room collaboration with agreed inputs, allowed computations and approved aggregate outputs.",
         "Use an ordinary foreign catalog because it automatically anonymizes source rows.",
-        "Export data to a public bucket with hashed tokens and give both partners write access."
+        "Run a Clean Room collaboration with agreed inputs, allowed computations and approved aggregate outputs.",
+        "Export data to a public bucket with hashed tokens and give both partners write access.",
+        "Publish both raw tables using unrestricted Delta Sharing and rely on consumer ethics."
       ],
       "answer": "B",
       "explanation": "Databricks Clean Rooms está orientado a colaboración privada bajo restricciones de acceso y salida. No implica copiar o exponer libremente las tablas originales a participantes.",
       "whyWrong": [
-        "El acceso directo a tablas raw incumple el requisito de privacidad.",
-        "",
         "Federation no crea por sí mismo un entorno de cómputo privado con políticas de resultados.",
-        "Un almacenamiento público y tokens enlazables no satisface la prohibición de divulgación."
+        "",
+        "Un almacenamiento público y tokens enlazables no satisface la prohibición de divulgación.",
+        "El acceso directo a tablas raw incumple el requisito de privacidad."
       ],
       "source": "https://docs.databricks.com/aws/en/clean-rooms/",
       "code": "Partner A: population_A(patient_token, condition)\nPartner B: population_B(patient_token, treatment)\nAllowed output: aggregate overlap only",
@@ -121,17 +121,17 @@
       "stem": "Analysts need ad hoc read-only access to 30,000 PostgreSQL records through SQL, but product owners explicitly forbid persistent replication into Delta. A Unity Catalog connection exists and the remote table supports predicate pushdown. Which implementation fits?",
       "options": [
         "Create `sales_live` with `CREATE FOREIGN CATALOG ... USING CONNECTION pg_operational OPTIONS (...)` and query it with UC permissions.",
+        "Run CTAS nightly and claim no data is persisted because only 30,000 rows are copied.",
         "Use AUTO CDC with a source table that does not contain change events.",
-        "Create an Auto Loader checkpoint against the PostgreSQL database name.",
-        "Run CTAS nightly and claim no data is persisted because only 30,000 rows are copied."
+        "Create an Auto Loader checkpoint against the PostgreSQL database name."
       ],
       "answer": "A",
       "explanation": "Lakehouse Federation permite consultar datos externos mediante una conexión y un catálogo foráneo de UC, sujeto a las capacidades y límites del conector.",
       "whyWrong": [
         "",
+        "CTAS materializa una tabla e incumple la restricción del enunciado.",
         "AUTO CDC necesita una fuente adecuada de cambios y materializaría estado.",
-        "cloudFiles no acepta una base de datos PostgreSQL como ficheros raw.",
-        "CTAS materializa una tabla e incumple la restricción del enunciado."
+        "cloudFiles no acepta una base de datos PostgreSQL como ficheros raw."
       ],
       "source": "https://docs.databricks.com/aws/en/query-federation/",
       "code": "Connection: pg_operational\nDatabase: sales_db\nDesired catalog: sales_live",
@@ -148,17 +148,17 @@
       "stem": "A team receives PDFs and images from an S3-compatible cloud object store. They need a Bronze table retaining original bytes, file path, modification time and file size before applying OCR/AI downstream. Which Spark input is most suitable?",
       "options": [
         "Use the `binaryFile` format, which exposes path and content plus file metadata.",
-        "Use the CSV reader with an empty delimiter; Spark reconstructs PDF binary content automatically.",
+        "Read the bytes using Delta CDF since every external object is an INSERT commit.",
         "Read each object through JSON because PDF internal structure is a JSON document.",
-        "Read the bytes using Delta CDF since every external object is an INSERT commit."
+        "Use the CSV reader with an empty delimiter; Spark reconstructs PDF binary content automatically."
       ],
       "answer": "A",
       "explanation": "El formato binaryFile de Spark lee cada fichero como un registro con path, modificationTime, length y content binario, preservando la entrada raw.",
       "whyWrong": [
         "",
-        "CSV es un formato textual, no decodifica de forma robusta imágenes/PDF binarios.",
+        "CDF registra cambios de tablas Delta, no ingesta directa de objetos binarios.",
         "Un PDF no es necesariamente JSON y JSON reader no entrega bytes originales.",
-        "CDF registra cambios de tablas Delta, no ingesta directa de objetos binarios."
+        "CSV es un formato textual, no decodifica de forma robusta imágenes/PDF binarios."
       ],
       "source": "https://spark.apache.org/docs/latest/sql-data-sources-binaryFile.html",
       "code": "# Required output columns include:\n# path, modificationTime, length, content (binary)\nfiles = spark.read.format(\"???\").load(storage_path)",
@@ -174,18 +174,18 @@
       "title": "Volver al CDF tras una caída larga",
       "stem": "A Delta CDF consumer has recorded last fully committed version 420. The stream was offline longer than the table history retention period, and `startingVersion=421` now fails because required commits are no longer available. What is the correct recovery approach?",
       "options": [
-        "Set startingVersion=0 to force Databricks to reconstruct physically removed change events.",
-        "Keep retrying the same request indefinitely; CDF never expires.",
         "Reconcile/rebootstrap a consistent snapshot of current source state and resume changes from an available version without a gap or overlap.",
-        "Disable Delta table history and assume the target becomes consistent by itself."
+        "Disable Delta table history and assume the target becomes consistent by itself.",
+        "Keep retrying the same request indefinitely; CDF never expires.",
+        "Set startingVersion=0 to force Databricks to reconstruct physically removed change events."
       ],
-      "answer": "C",
+      "answer": "A",
       "explanation": "Si el cursor cae fuera de retención, debe recuperarse con un baseline consistente y un cursor de reinicio coordinado. Releer una versión desaparecida no reconstruye los cambios.",
       "whyWrong": [
-        "Versiones eliminadas por retención no se pueden reconstruir desde CDF por pedir 0.",
-        "CDF depende de archivos y versiones retenidas.",
         "",
-        "Perder historia no recupera cambios omitidos ni corrige divergencias."
+        "Perder historia no recupera cambios omitidos ni corrige divergencias.",
+        "CDF depende de archivos y versiones retenidas.",
+        "Versiones eliminadas por retención no se pueden reconstruir desde CDF por pedir 0."
       ],
       "source": "https://docs.databricks.com/aws/en/delta/delta-change-data-feed",
       "code": "spark.readStream.option(\"readChangeFeed\",\"true\")\n .option(\"startingVersion\",421)\n .table(\"prod.silver.orders\")",
