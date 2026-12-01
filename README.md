@@ -1,4 +1,4 @@
-# Databricks Data Engineer Professional — Academia interactiva (v2.0)
+# Databricks Data Engineer Professional — Academia y simulador (v3.0)
 
 Curso y campus de estudio en español, basado en la **guía oficial Databricks Certified Data Engineer Professional del 9 de octubre de 2026**. No oficial ni afiliado a Databricks.
 
@@ -17,37 +17,53 @@ Si la dirección aún no responde, activa **Settings → Pages → Build and dep
 - Temario resumido anterior, buscador, tablas de referencia, glosario de 57 conceptos, comparaciones con Fabric y plan de 10 semanas.
 - Progreso por objetivo (pendiente, en estudio, dominado), marcadores, notas, cronómetro, tema claro/oscuro y diseño para móvil.
 - Importación/exportación de progreso JSON. Al actualizar, se mantiene la clave original de `localStorage`.
-- **Simulador Professional original 2026:** 60 preguntas nuevas basadas en documentación oficial, 45 objetivos, 26 escenarios con código, explicaciones y distractores individualizados.
+- **Simulador Professional v3:** 172 preguntas agrupadas en tres bancos (60 originales, 45 nuevas de dificultad avanzada y 67 del PDF aportado), con selección múltiple y simulacros.
 
-## Simulador Professional — banco original de 60 preguntas
+## Simulador Professional v3 — 172 preguntas
 
-- [Abrir el simulador](https://thehavoc10.github.io/databricks-data-engineer-professional-simulator/#/simulator)
-- **60 preguntas completamente nuevas**, redactadas para el temario de la guía Professional del 9 de octubre de 2026. No son preguntas oficiales del examen ni filtraciones.
-- **45 objetivos del temario cubiertos**, con 1-3 preguntas por objetivo, y distribución proporcional a los nueve bloques.
-- Cada pregunta dispone de cuatro opciones, respuesta correcta, explicación, justificación de los otros tres distractores, referencia a Databricks Docs y, cuando procede, código SQL/PySpark/YAML.
-- **Modo estudio:** corrección inmediata, doble clic sobre una opción, indicador de aciertos/errores y explicación ampliable.
-- **Modo examen:** 60 preguntas, 120 minutos, orden aleatorio, sin soluciones hasta terminar, revisión integral y resultados por área.
-- Mosaico navegable, marcadores de repaso, controles de progreso, historial de intentos, tema claro/oscuro y diseño responsive.
-- Atajos en simulador: A-D / 1-4 para elegir, Enter para comprobar en modo estudio, flechas para avanzar/retroceder y F para marcar.
-- **Sin nota de corte oficial inventada:** el porcentaje mostrado sirve para evaluar tu práctica. La página general de certificación puede no coincidir aún con la guía PDF del 9 de octubre.
-- Progreso guardado localmente en `de-pro-original-exam-v1`, separado del progreso teórico y los bancos históricos. Cambiar de dispositivo o limpiar el navegador elimina ese progreso salvo copia de los datos del navegador.
+[**Abrir simulador interactivo**](https://thehavoc10.github.io/databricks-data-engineer-professional-simulator/#/simulator)
 
-**Distribución de preguntas:**
+| Banco | Preguntas | Procedencia | Estado |
+|---|---:|---|---|
+| Originales 2026 | 60 | Redacción propia basada en Databricks Docs | Contenido educativo; referencias individuales |
+| Avanzadas nuevas | 45 | Escenarios originales de dificultad elevada inspirados en la documentación oficial | Enunciados originales, con distractores razonados |
+| PDF aportado | 67 | Transcripción estructurada del archivo facilitado por el usuario | **Respuestas propuestas en PDF, sin verificación integral** |
+| **Total** | **172** | | |
 
-| Bloque | Peso | Preguntas |
-|---|---:|---:|
-| 01 · Desarrollo Python y SQL | 23 % | 14 |
-| 02 · Ingesta y adquisición | 12 % | 7 |
-| 03 · Manipulación y calidad | 12 % | 7 |
-| 04 · Observabilidad y alertas | 10 % | 6 |
-| 05 · Optimización y costes | 15 % | 9 |
-| 06 · Seguridad y cumplimiento | 8 % | 5 |
-| 07 · Gobierno | 5 % | 3 |
-| 08 · Depuración y despliegue | 10 % | 6 |
-| 09 · Modelado analítico | 5 % | 3 |
-| **Total** | **100 %** | **60** |
+Además quedan separadas las **196 preguntas históricas de 2025** de [kengio](quiz/INVENTARIO.md), bajo licencia MIT.
 
-**Fuentes de autoría:** los 60 enunciados son originales, escritos a partir de conceptos y ejemplos de la documentación oficial. Las páginas concretas de Databricks Docs aparecen enlazadas en cada pregunta. Las opciones y explicaciones no se copian literalmente de bancos comerciales. Los ejemplos se han revisado a nivel editorial, no ejecutados uno por uno en un workspace con todos los servicios habilitados.
+### Lo que permite hacer
+
+- Modo **estudio** por banco o bloque, con corrección inmediata, explicaciones, marcadores y notas de progreso.
+- Modo **examen** de **60 preguntas / 120 minutos**, ocultando respuestas hasta finalizar. Si eliges únicamente el banco avanzado, son 45 preguntas / 90 minutos.
+- Selección múltiple con 4 o 5 opciones. Hay **14 preguntas de dos respuestas correctas** (7 del PDF y 7 nuevas). No se concede acierto parcial: deben coincidir todas las letras.
+- Corrección por bloque, enlaces directos a las lecciones, historial local, mosaico de preguntas, tema claro/oscuro y diseño móvil.
+- Atajos A–E / 1–5 para elegir, Enter para comprobar durante estudio, flechas para navegar y F para marcar.
+
+### Integridad y límites de las preguntas del PDF
+
+El PDF original contiene **70 números**. Se importaron las **67 preguntas con escenario, opciones y clave propuesta completos**. Se excluyeron los números **9** (no disponible), **19** (faltaba contexto del enunciado) y **64** (opciones/respuesta incompletas). El archivo importado está en [quiz/pdf-aportado.json](quiz/pdf-aportado.json).
+
+**No hemos tratado el PDF como una fuente oficial de preguntas del examen.** Sus enunciados, opciones y respuestas se conservaron sin rellenar huecos ni alterar respuestas silenciosamente. Se identificaron **7 preguntas que requieren comprobación técnica prioritaria** (5, 16, 27, 30, 44, 49 y 63). El simulador muestra esas advertencias antes de aprender de la explicación. El examen real podría tener preguntas distintas y algunas claves del PDF podrían ser incorrectas.
+
+Los datos del PDF se han incluido en este **repositorio público** a petición del usuario. Si se requiere restringir su circulación, deberán retirarse del repositorio y del historial publicado; el cuestionario original derivado de documentación es una alternativa de distribución.
+
+El estado de cada pregunta se guarda en `localStorage` con la clave existente `de-pro-original-exam-v1`; no se sincroniza entre dispositivos. El porcentaje del simulador es orientativo y **no representa una nota oficial de aprobado**.
+
+### Validaciones automatizadas
+
+El workflow de GitHub Pages ejecuta `quiz/validate_questions.py` para el banco original de 60 preguntas y `quiz/validate_all.py` para los 172 registros, la integridad de las respuestas múltiples y las 7 alertas de revisión del PDF. También comprueba la sintaxis del motor JavaScript antes de publicar.
+
+### Estructura nueva
+
+```text
+quiz/original/01.json ... 09.json    60 preguntas iniciales
+quiz/advanced/01.json ... 03.json    45 preguntas avanzadas nuevas
+quiz/pdf-aportado.json               67 preguntas completas del PDF
+quiz/simulator-v3.js                 Motor con selección múltiple y 3 bancos
+quiz/original.css                    Estilos del simulador
+quiz/validate_all.py                 QA de preguntas en CI
+```
 
 ## Bancos históricos — archivo independiente
 
@@ -78,7 +94,7 @@ academy/academy.css           Presentación responsive de Academia
 academy/labs-a.js             Laboratorios L01 a L08
 academy/labs-b.js             Laboratorios L09 a L16
 quiz/original/01.json ... 09.json 60 preguntas originales por área
-quiz/original.js              Modos estudio/examen, corrección y cronómetro
+quiz/simulator-v3.js          Modos estudio/examen, corrección y multiselección
 quiz/original.css             Diseño responsive del simulador
 quiz/candidatos/*.json        196 preguntas históricas atribuidas
 quiz/questions.js             Visor de preguntas históricas
