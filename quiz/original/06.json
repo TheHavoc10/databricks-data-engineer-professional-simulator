@@ -10,17 +10,17 @@
       "title": "SELECT no es suficiente",
       "stem": "A Unity Catalog SQL query fails with `PERMISSION_DENIED: USE SCHEMA` even though the analyst group has SELECT on `prod.finance.invoices`. The SQL warehouse can be used by the group and no row policies are involved. Which grant sequence addresses the path-resolution issue without granting write permissions?",
       "options": [
-        "`GRANT USE CATALOG ON CATALOG prod` and `GRANT USE SCHEMA ON SCHEMA prod.finance` to the group.",
         "`GRANT MODIFY ON TABLE prod.finance.invoices` with no other grants.",
         "`GRANT CREATE TABLE ON SCHEMA prod.finance`, keeping USE SCHEMA revoked.",
+        "`GRANT USE CATALOG ON CATALOG prod` and `GRANT USE SCHEMA ON SCHEMA prod.finance` to the group.",
         "`GRANT MANAGE ON CATALOG prod` to every reader to bypass path checks."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "Acceder a tablas bajo Unity Catalog requiere permisos de navegación en catálogo/esquema además del privilegio de lectura, evaluados para la identidad que ejecuta la consulta.",
       "whyWrong": [
-        "",
         "MODIFY habilita escritura, no sustituye permisos de navegación de UC.",
         "Crear objetos no equivale a consultar tablas existentes.",
+        "",
         "Eleva privilegios de administración innecesariamente y no es una política de mínimo privilegio."
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
@@ -37,20 +37,20 @@
       "title": "Políticas ABAC por sensibilidad",
       "stem": "A governance team has 400 tables with columns classified by centrally managed governed tags. Masking must apply consistently to all tagged columns under one catalog, including tables added next month. Which TWO prerequisites are important for a scalable ABAC policy?",
       "options": [
-        "Create an ABAC column-mask policy at the appropriate scope and associate it with the relevant governed-tag conditions.",
-        "Ensure stewardship/administration permissions for governing tags and assigning them to the intended columns.",
         "Add a free-form ungoverned tag string and assume masking activates without a policy.",
         "Grant SELECT on all PII columns to every user as a prerequisite for masking.",
-        "Use OPTIMIZE ZORDER BY(sensitivity) on every table to activate catalog policies."
+        "Create an ABAC column-mask policy at the appropriate scope and associate it with the relevant governed-tag conditions.",
+        "Use OPTIMIZE ZORDER BY(sensitivity) on every table to activate catalog policies.",
+        "Ensure stewardship/administration permissions for governing tags and assigning them to the intended columns."
       ],
-      "answer": "AB",
+      "answer": "CE",
       "explanation": "La seguridad a escala requiere tags gobernados correctamente aplicados y una política ABAC real en el ámbito adecuado. Deben controlarse permisos de asignación y modificación.",
       "whyWrong": [
-        "",
-        "",
         "Una etiqueta no es una máscara ejecutable y ABAC exige tags gobernados.",
         "Conceder acceso indiscriminado no forma parte del requisito y expone datos.",
-        "El layout físico de los datos no habilita políticas ABAC."
+        "",
+        "El layout físico de los datos no habilita políticas ABAC.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/",
       "code": "Catalog: prod\nGoverned tag: sensitivity=pii_high\nTarget columns: email, national_id, phone",
@@ -68,16 +68,16 @@
       "options": [
         "As irreversibly anonymized by definition, because SHA256 output is 64 hex characters.",
         "As potentially pseudonymized personal data, because deterministic, unsalted hashes can be guessed or linked to identity.",
-        "As automatically encrypted data with a secret key protected by Unity Catalog.",
-        "As non-personal data whenever the original email column is dropped, irrespective of context."
+        "As non-personal data whenever the original email column is dropped, irrespective of context.",
+        "As automatically encrypted data with a secret key protected by Unity Catalog."
       ],
       "answer": "B",
       "explanation": "Hash de identificadores previsibles, sobre todo sin secreto, conserva riesgos de correlación y reidentificación. No es garantía automática de anonimización.",
       "whyWrong": [
         "El tamaño de hash no impide ataques de diccionario con direcciones de correo previsibles.",
         "",
-        "SHA256 sin clave no equivale a cifrado con secreto gestionado.",
-        "Puede existir identificación indirecta mediante enlace con otros datasets."
+        "Puede existir identificación indirecta mediante enlace con otros datasets.",
+        "SHA256 sin clave no equivale a cifrado con secreto gestionado."
       ],
       "source": "https://docs.databricks.com/aws/en/security/privacy/",
       "code": "SELECT sha2(lower(email),256) AS user_key, amount\nFROM silver.transactions;",
@@ -93,19 +93,19 @@
       "title": "Mask en Gold, fuga en logs",
       "stem": "Gold tables apply UC column masking, but a scheduled job's exception handler writes full source payloads containing phone numbers to driver logs and exports rejected rows to an unprotected debugging bucket. An auditor asks whether Gold masking is sufficient. Which TWO changes address the exposed paths?",
       "options": [
-        "Redact or minimize sensitive values in logs and restrict access/retention to diagnostic output.",
-        "Replace the public debugging bucket with a governed quarantine destination and appropriate UC/cloud controls.",
-        "Keep logs unchanged because Gold masking applies automatically to Spark driver log strings.",
         "Disable all expectations and retries so invalid data is never noticed.",
+        "Replace the public debugging bucket with a governed quarantine destination and appropriate UC/cloud controls.",
+        "Redact or minimize sensitive values in logs and restrict access/retention to diagnostic output.",
+        "Keep logs unchanged because Gold masking applies automatically to Spark driver log strings.",
         "Increase log retention indefinitely because more historical copies guarantee compliance."
       ],
-      "answer": "AB",
+      "answer": "BC",
       "explanation": "Las máscaras de consulta no cubren automáticamente logs, checkpoints, exports ni rutas de cuarentena. El gobierno debe ser de extremo a extremo.",
       "whyWrong": [
+        "Eliminar validación no soluciona la fuga y empeora el control.",
         "",
         "",
         "Políticas de consulta de Gold no reescriben mensajes de log ya emitidos.",
-        "Eliminar validación no soluciona la fuga y empeora el control.",
         "Retener PII innecesaria sin control incrementa superficie de riesgo."
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks",
@@ -123,17 +123,17 @@
       "stem": "A deletion request is fulfilled with `DELETE FROM prod.silver.customers WHERE customer_id=7`. The SELECT now shows zero matching rows. The Delta table uses deletion vectors, and historical data may exist in downstream exports and backups. Which statement is accurate for an audit report?",
       "options": [
         "The user is completely erased from all persistent media because COUNT(*) is zero.",
-        "The logical deletion is confirmed in the current snapshot, but physical purge, retention and downstream copies must be verified separately.",
         "A table DELETE automatically traverses Unity Catalog lineage and deletes matching rows in every derivative table.",
-        "VACUUM RETAIN 0 HOURS is always the fastest safe operation regardless of concurrent readers or history."
+        "VACUUM RETAIN 0 HOURS is always the fastest safe operation regardless of concurrent readers or history.",
+        "The logical deletion is confirmed in the current snapshot, but physical purge, retention and downstream copies must be verified separately."
       ],
-      "answer": "B",
+      "answer": "D",
       "explanation": "Borrado lógico e histórico físico son conceptos separados. Para eliminación completa hay que revisar DVs, operaciones de purge, retención y sistemas derivados.",
       "whyWrong": [
         "La consulta actual no verifica físicamente archivos antiguos, backups ni exports.",
-        "",
         "El linaje no ejecuta automáticamente borrados en todos los derivados.",
-        "Una retención cero puede ser insegura y no cubre copias externas."
+        "Una retención cero puede ser insegura y no cubre copias externas.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/delta/vacuum",
       "code": "DELETE FROM prod.silver.customers WHERE customer_id = 7;\nSELECT COUNT(*) FROM prod.silver.customers WHERE customer_id = 7;\n-- returns 0",
