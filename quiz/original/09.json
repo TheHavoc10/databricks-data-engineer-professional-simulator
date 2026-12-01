@@ -10,18 +10,18 @@
       "title": "Compatibilidad Delta e Iceberg",
       "stem": "A Gold table must be readable from Databricks SQL and an external analytics engine that implements Apache Iceberg but does not support Databricks-only Delta features. The team considers Delta UniForm and managed Iceberg. What is the correct engineering decision process?",
       "options": [
-        "Choose a supported table/interoperability architecture and validate catalog integration, protocol/version compatibility, read limitations and feature support in the external engine.",
-        "Assume Parquet files guarantee compatibility with all transaction-log features of both Delta and Iceberg.",
+        "Use ZORDER because it converts any table automatically into an Iceberg v3 catalog.",
         "Enable arbitrary Delta deletion vectors and assume every Iceberg client immediately understands their semantics.",
-        "Use ZORDER because it converts any table automatically into an Iceberg v3 catalog."
+        "Choose a supported table/interoperability architecture and validate catalog integration, protocol/version compatibility, read limitations and feature support in the external engine.",
+        "Assume Parquet files guarantee compatibility with all transaction-log features of both Delta and Iceberg."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "Interoperabilidad exige comprobar capacidades concretas de motor, catálogo, tipos, protocolos y mantenimiento; compatibilidad del formato físico Parquet no basta.",
       "whyWrong": [
-        "",
-        "Parquet es almacenamiento de datos, no equivale a compatibilidad de protocolo/metadata.",
+        "ZORDER es layout físico, no un convertidor de catálogo o protocolo.",
         "Los lectores externos no necesariamente entienden features específicas de Delta.",
-        "ZORDER es layout físico, no un convertidor de catálogo o protocolo."
+        "",
+        "Parquet es almacenamiento de datos, no equivale a compatibilidad de protocolo/metadata."
       ],
       "source": "https://docs.databricks.com/aws/en/iceberg/",
       "code": "Consumers: Databricks SQL + third-party Iceberg engine\nCapabilities: Iceberg metadata/catalog versions differ by engine\nWrites: Databricks-controlled, external reads required",
@@ -37,16 +37,16 @@
       "title": "Definir el grano de la tabla de hechos",
       "stem": "An e-commerce model has orders with multiple order lines. A new dashboard must aggregate revenue by product and customer while preserving the original sale date. A proposed fact table has exactly one row per customer per month and only a customer_id key. Which model change best supports the stated analytics?",
       "options": [
-        "Build a fact_order_line with one row per order line, product/customer/date foreign keys, and additive line net_amount; retain dimension versions where necessary.",
         "Keep a monthly customer fact only and join products by the first order of that customer.",
+        "Build a fact_order_line with one row per order line, product/customer/date foreign keys, and additive line net_amount; retain dimension versions where necessary.",
         "Use SELECT DISTINCT to transform any relational schema into a correct star schema automatically.",
         "Place a CSV of all customers inside each order line as a dimension-free field."
       ],
-      "answer": "A",
+      "answer": "B",
       "explanation": "El grano debe ser explícito y suficientemente detallado para las preguntas de negocio. Un fact a nivel línea permite agregar por producto, cliente y fecha sin pérdida de granularidad.",
       "whyWrong": [
-        "",
         "Perdería el detalle producto y asignaría importes a productos incorrectos.",
+        "",
         "DISTINCT no establece grano de hechos, claves ni dimensiones conformadas.",
         "Duplica información, impide joins consistentes y no resuelve medidas."
       ],
@@ -64,18 +64,18 @@
       "title": "Metric view o materialized view",
       "stem": "Finance calculates net_revenue as SUM(line_amount-discount), while Operations calculates SUM(line_amount) in a different dashboard. A central layer should define reusable business measures and dimensions without requiring a materialized copy for each dashboard. Which object addresses the semantic inconsistency most directly?",
       "options": [
-        "Create a Metric View defining named measures and dimensions centrally for downstream consumers.",
-        "Create separate Materialized Views in both dashboards with their existing formulas.",
+        "Increase SQL warehouse size so both queries share the same algebra automatically.",
         "Use VACUUM on the Gold table so both dashboards discover the same business formula.",
-        "Increase SQL warehouse size so both queries share the same algebra automatically."
+        "Create a Metric View defining named measures and dimensions centrally for downstream consumers.",
+        "Create separate Materialized Views in both dashboards with their existing formulas."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "Metric Views aportan semántica compartida para medidas/dimensiones; Materialized Views mantienen resultados calculados, pero no garantizan la unificación de definiciones por sí solas.",
       "whyWrong": [
-        "",
-        "Mantiene reglas divergentes, aunque mejore latencia de lectura.",
+        "Más compute no resuelve discrepancias de definición de la medida.",
         "VACUUM no define semántica de KPI.",
-        "Más compute no resuelve discrepancias de definición de la medida."
+        "",
+        "Mantiene reglas divergentes, aunque mejore latencia de lectura."
       ],
       "source": "https://docs.databricks.com/aws/en/metric-views/",
       "code": "Finance KPI: SUM(line_amount - discount)\nOperations KPI: SUM(line_amount)\nRequired: one centrally governed definition by product and month",
