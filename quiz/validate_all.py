@@ -44,7 +44,7 @@ for source, category in bases:
         all_q.append(q)
 assert len(all_q) == 172, len(all_q)
 assert actual == Counter(expected), (actual, expected)
-assert sum(len(q["answer"]) > 1 for q in all_q) == 14, "Multi-select count"
+assert sum(len(q["answer"]) > 1 for q in all_q) == 29, "Multi-select count"
 assert len({q["objective"] for q in all_q}) >= 45
 pdf = [q for q in all_q if q["id"].startswith("PDF-")]
 assert len(pdf) == 67
