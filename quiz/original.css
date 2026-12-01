@@ -21,3 +21,23 @@
 @media(prefers-reduced-motion:reduce){.oq-option{transition:none}}
 .oq-weak-topics h3{margin:0 0 8px;font-size:16px}.oq-weak-topics>p{font-size:12px;line-height:1.7}.oq-weak-link{display:grid;grid-template-columns:57px minmax(0,1fr) auto;gap:11px;align-items:center;padding:11px 0;border-bottom:1px solid var(--lineSoft);font-size:12px}.oq-weak-link:last-child{border:0}.oq-weak-link span:first-child{color:var(--accent);font-weight:800;font-size:11px}.oq-weak-link b{font-weight:600;color:var(--text);line-height:1.5}.oq-weak-link span:last-child{color:var(--blue);font-weight:700}.oq-weak-link:hover b{text-decoration:underline}
 @media(max-width:480px){.oq-weak-link{grid-template-columns:43px minmax(0,1fr);gap:5px}.oq-weak-link span:last-child{grid-column:2}}
+
+
+/* Simulador v3: selección múltiple y advertencias de fuentes */
+.oq-warning-box{border:1px solid var(--accentBorder);border-left:3px solid var(--accent);border-radius:11px;padding:17px 19px;background:var(--panel);margin:18px 0 23px}
+.oq-warning-box strong{color:var(--text);font-size:13px}
+.oq-warning-box p{font-size:13px;line-height:1.75;color:var(--muted);margin:7px 0 0}
+.oq-multi-notice{margin:0 0 17px;border-radius:9px;padding:12px 14px;background:var(--accentSoft);border:1px solid var(--accentBorder);color:var(--text);font-size:12px;line-height:1.65}
+.oq-multi-notice b{font-size:11px;letter-spacing:.045em;color:var(--accent)}
+.oq-pdf-proposed{font-size:12px;padding:12px 14px;border:1px dashed var(--accentBorder);background:var(--panel);color:var(--muted);border-radius:8px;line-height:1.65}
+.oq-v3 .oq-qhead>span:nth-child(3){color:var(--accent);font-weight:800}
+.oq-v3 .oq-setup-card{min-height:385px}
+.oq-v3 .oq-setup-card select{min-height:42px}
+.oq-v3 .oq-setup-card label{margin:0}
+.oq-v3 .oq-setup-card button{margin-top:auto}
+.oq-v3 .oq-question-card h2{white-space:normal;overflow-wrap:anywhere}
+.oq-v3 .oq-answer-panel details p{line-height:1.8}
+.oq-v3 .oq-option{align-items:flex-start}
+.oq-v3 .oq-option>span{white-space:normal}
+.oq-v3 .oq-review-banner{margin-bottom:20px}
+@media(max-width:610px){.oq-v3 .oq-setup-card{min-height:0}.oq-v3 .oq-hero{margin-bottom:6px}.oq-warning-box{padding:15px}}
