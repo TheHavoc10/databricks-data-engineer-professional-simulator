@@ -11,17 +11,17 @@
       "stem": "An engineer joins order facts at one row per order line with a Type 2 customer dimension. The initial result contains 1.8 million rows for 1.2 million order lines, and the SUM(net_amount) is overstated. Which SQL change fixes the cardinality without silently discarding valid order lines?",
       "options": [
         "Add `DISTINCT` to the final SELECT to remove the extra monetary values.",
+        "Increase shuffle partitions so each duplicated dimension row gets a different partition.",
         "Join on customer_id and the SCD2 version whose effective interval contains the order timestamp.",
-        "Add `LIMIT 1200000` before the SUM, choosing arbitrary joined rows.",
-        "Increase shuffle partitions so each duplicated dimension row gets a different partition."
+        "Add `LIMIT 1200000` before the SUM, choosing arbitrary joined rows."
       ],
-      "answer": "B",
+      "answer": "C",
       "explanation": "Cada línea de pedido debe unirse a una única versión de dimensión vigente a su fecha de negocio. La dimensión SCD2 tiene varias versiones por customer_id; sin predicado temporal multiplica los hechos.",
       "whyWrong": [
         "DISTINCT sobre el resultado agregado no corrige multiplicación de importes antes del SUM.",
+        "El particionado físico no cambia la cardinalidad lógica.",
         "",
-        "LIMIT no preserva selección histórica ni los hechos correctos.",
-        "El particionado físico no cambia la cardinalidad lógica."
+        "LIMIT no preserva selección histórica ni los hechos correctos."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/cdc",
       "code": "SELECT SUM(f.net_amount)\nFROM fact_order_line f\nJOIN dim_customer_scd2 d ON f.customer_id = d.customer_id;",
@@ -37,20 +37,20 @@
       "title": "Deduplicación con desempate reproducible",
       "stem": "A quality rule selects the last three physical events plus the current event per customer, even when timestamps have irregular gaps. The current implementation uses RANGE and returns more than four events when several have close timestamps. Which TWO changes provide deterministic, row-based windows?",
       "options": [
-        "Use `rowsBetween(-3,0)` instead of `rangeBetween(-3,0)`.",
-        "Keep a stable tie-breaking field (e.g. event_id) in ORDER BY when event_ts can repeat.",
-        "Use `rangeBetween(-180,0)` because every window with 180 seconds contains four rows.",
         "Replace the window with `groupBy('customer_id')` to preserve each event row.",
-        "Remove ORDER BY to let Spark follow input file arrival sequence."
+        "Keep a stable tie-breaking field (e.g. event_id) in ORDER BY when event_ts can repeat.",
+        "Remove ORDER BY to let Spark follow input file arrival sequence.",
+        "Use `rangeBetween(-180,0)` because every window with 180 seconds contains four rows.",
+        "Use `rowsBetween(-3,0)` instead of `rangeBetween(-3,0)`."
       ],
-      "answer": "AB",
+      "answer": "BE",
       "explanation": "ROWS define límites en número de filas; para que el resultado sea reproducible hay que ordenar de modo determinista los eventos dentro de cada customer_id.",
       "whyWrong": [
-        "",
-        "",
-        "RANGE mide valores/tiempo, no garantiza un número fijo de filas.",
         "groupBy colapsa filas y no entrega un rolling para cada evento.",
-        "Sin orden definido no existe selección de precedentes determinista."
+        "",
+        "Sin orden definido no existe selección de precedentes determinista.",
+        "RANGE mide valores/tiempo, no garantiza un número fijo de filas.",
+        ""
       ],
       "source": "https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.Window.rowsBetween.html",
       "code": "w = Window.partitionBy(\"customer_id\").orderBy(\"event_ts\")\nresult = df.withColumn(\"rolling\", F.sum(\"amount\").over(w))",
@@ -66,18 +66,18 @@
       "title": "VARIANT no equivale a string",
       "stem": "A Delta table stores a STRING containing JSON. The new Silver schema requires `order_id` as BIGINT while retaining other nested fields in a flexible type. Which expression returns the typed field without treating the whole JSON as a fixed StructType?",
       "options": [
+        "`parse_json(payload).order.id` without any typed extraction or cast.",
         "`variant_get(parse_json(payload), '$.order.id', 'bigint')`",
         "`get_json_object(payload,'$.order.id')` and assume it is already a BIGINT.",
-        "`explode(payload)` and select the first element.",
-        "`parse_json(payload).order.id` without any typed extraction or cast."
+        "`explode(payload)` and select the first element."
       ],
-      "answer": "A",
+      "answer": "B",
       "explanation": "parse_json convierte una cadena JSON a VARIANT y variant_get extrae la ruta concreta en el tipo solicitado; otras propiedades siguen disponibles en el valor semiestructurado.",
       "whyWrong": [
+        "No garantiza la extracción tipada requerida con esta sintaxis tal como está escrita.",
         "",
         "get_json_object devuelve STRING y necesita cast explícito; no cumple el requisito tal como está.",
-        "explode no procesa un STRING arbitrario como un documento JSON.",
-        "No garantiza la extracción tipada requerida con esta sintaxis tal como está escrita."
+        "explode no procesa un STRING arbitrario como un documento JSON."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/variant_get",
       "code": "payload = '{\"order\":{\"id\":1007,\"meta\":{\"fragile\":true}}}'\n-- Goal: typed order.id; preserve unrelated properties",
@@ -93,18 +93,18 @@
       "title": "Cast inválido en una ruta VARIANT",
       "stem": "A VARIANT field `amount` sometimes contains numeric values and sometimes the string `unknown`. A query must return NULL for invalid numeric casts rather than fail the entire SQL statement. Which function is designed for this behavior?",
       "options": [
-        "`variant_get` because it always returns NULL on incompatible casts.",
         "`try_variant_get` because conversion failures produce SQL NULL.",
-        "`from_json` because it accepts a VARIANT as its first argument without a schema.",
-        "`try_divide` because it validates VARIANT JSON paths."
+        "`variant_get` because it always returns NULL on incompatible casts.",
+        "`try_divide` because it validates VARIANT JSON paths.",
+        "`from_json` because it accepts a VARIANT as its first argument without a schema."
       ],
-      "answer": "B",
+      "answer": "A",
       "explanation": "try_variant_get combina acceso a ruta VARIANT con la semántica tolerante de cast: devuelve NULL si la conversión solicitada no es posible.",
       "whyWrong": [
-        "variant_get puede provocar error al convertir un tipo incompatible.",
         "",
-        "from_json requiere una cadena JSON y definición adecuada de esquema, no es la operación presentada.",
-        "try_divide no navega rutas JSON ni extrae valores tipados."
+        "variant_get puede provocar error al convertir un tipo incompatible.",
+        "try_divide no navega rutas JSON ni extrae valores tipados.",
+        "from_json requiere una cadena JSON y definición adecuada de esquema, no es la operación presentada."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/try_variant_get",
       "code": "SELECT\n  -- replace ??? with safe typed extraction\n  ???(parse_json('{\"amount\":\"unknown\"}'), '$.amount', 'double')",
@@ -120,18 +120,18 @@
       "title": "ai_query en un proceso ETL",
       "stem": "A team classifies 7 million product descriptions with ai_query. The model endpoint has a small QPS limit, expensive input tokens and occasionally returns free-form output. The Gold target requires a stable enum with an explicit unknown class. Which design is most robust?",
       "options": [
-        "Call ai_query once per joined fact row without rate limits and trust every generated label.",
-        "Validate endpoint permissions and capacity, batch/deduplicate inputs where appropriate, enforce a response schema or allowed-label check, and quarantine invalid outputs.",
+        "Remove all audit identifiers from the pipeline because AI results never need reproducibility.",
         "Set spark.sql.shuffle.partitions=1 and assume endpoint output becomes deterministic.",
-        "Remove all audit identifiers from the pipeline because AI results never need reproducibility."
+        "Validate endpoint permissions and capacity, batch/deduplicate inputs where appropriate, enforce a response schema or allowed-label check, and quarantine invalid outputs.",
+        "Call ai_query once per joined fact row without rate limits and trust every generated label."
       ],
-      "answer": "B",
+      "answer": "C",
       "explanation": "ai_query invoca un endpoint de modelo. En producción hay que controlar QPS, costes, datos sensibles, salida permitida, fallos y reintentos, manteniendo trazabilidad.",
       "whyWrong": [
-        "Dispara llamadas duplicadas y acepta valores que violan el contrato de salida.",
-        "",
+        "La trazabilidad es necesaria para diagnóstico, calidad y costes.",
         "Paralelismo de Spark no convierte un modelo generativo en determinista.",
-        "La trazabilidad es necesaria para diagnóstico, calidad y costes."
+        "",
+        "Dispara llamadas duplicadas y acepta valores que violan el contrato de salida."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_query",
       "code": "SELECT ai_query('my_endpt', concat('classify: ', description)) AS raw_label\nFROM silver.catalog;",
@@ -148,19 +148,19 @@
       "stem": "A pipeline validates incoming orders with an expectation and uses `ON VIOLATION DROP ROW`. The compliance team needs to investigate rejected records and see all malformed raw payloads later. Which TWO changes satisfy both requirements without admitting invalid rows into the validated Silver table?",
       "options": [
         "Keep a durable raw Bronze table with source file metadata and unmodified payload.",
-        "Build a parallel quarantine flow selecting invalid records with explicit handling of NULL predicates.",
-        "Change the expectation to WARN and assume invalid rows are automatically removed from Silver.",
         "Remove original raw data immediately after successful Silver validation.",
-        "Execute VACUUM on Silver every minute to recover rejected rows."
+        "Build a parallel quarantine flow selecting invalid records with explicit handling of NULL predicates.",
+        "Execute VACUUM on Silver every minute to recover rejected rows.",
+        "Change the expectation to WARN and assume invalid rows are automatically removed from Silver."
       ],
-      "answer": "AB",
+      "answer": "AC",
       "explanation": "DROP protege el destino Silver, pero el rechazo no equivale automáticamente a una tabla de cuarentena. Conserva Bronze y construye explícitamente un flujo con datos inválidos y contexto.",
       "whyWrong": [
         "",
-        "",
-        "WARN registra incumplimiento, pero no descarta filas por sí mismo.",
         "Impediría investigar rechazos y reproducciones.",
-        "VACUUM no es una cola de registros fallidos ni conserva rechazos."
+        "",
+        "VACUUM no es una cola de registros fallidos ni conserva rechazos.",
+        "WARN registra incumplimiento, pero no descarta filas por sí mismo."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
       "code": "CREATE OR REFRESH STREAMING TABLE silver_valid (\n  CONSTRAINT valid_id EXPECT (order_id IS NOT NULL)\n  ON VIOLATION DROP ROW\n) AS SELECT * FROM STREAM(bronze_orders);",
@@ -176,18 +176,18 @@
       "title": "WARN, DROP y FAIL en Lakeflow",
       "stem": "A triggered Lakeflow pipeline contains two unrelated flows. Flow A uses `EXPECT (net_amount > 0) ON VIOLATION FAIL UPDATE` and receives a row with net_amount = -3; Flow B has no failed expectations. What happens according to the policy semantics?",
       "options": [
-        "The entire workspace pipeline configuration is deleted.",
         "The invalid row is silently discarded while both flows succeed.",
+        "Both flows necessarily roll back all previous successful source commits in UC.",
         "Flow A fails due to the violated expectation; independent Flow B can still progress, subject to update orchestration.",
-        "Both flows necessarily roll back all previous successful source commits in UC."
+        "The entire workspace pipeline configuration is deleted."
       ],
       "answer": "C",
       "explanation": "FAIL UPDATE detiene la actualización del flujo con filas inválidas; no implica que todos los flujos independientes tengan que deshacer operaciones de forma global.",
       "whyWrong": [
-        "Un error en una expectation no borra el recurso pipeline.",
         "Eso describiría DROP ROW, no FAIL UPDATE.",
+        "Los flujos independientes no comparten automáticamente un rollback global de transacciones.",
         "",
-        "Los flujos independientes no comparten automáticamente un rollback global de transacciones."
+        "Un error en una expectation no borra el recurso pipeline."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
       "code": "CONSTRAINT positive_amount EXPECT (net_amount > 0)\nON VIOLATION FAIL UPDATE",
