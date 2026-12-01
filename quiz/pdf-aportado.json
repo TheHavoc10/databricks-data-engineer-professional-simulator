@@ -137,13 +137,16 @@
    "answer": "A",
    "explanation": "El pipeline se detiene en cuanto encuentra el primer registro inválido y la actualización se marca como fallida. No se confirman resultados parciales y hace falta intervención manual antes de reprocesar.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/transform/",
+   "source": "https://docs.databricks.com/aws/en/ldp/expectation-patterns",
    "difficulty": "hard",
    "type": "scenario",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "La explicación habla de detener el pipeline completo. Databricks precisa que FAIL UPDATE falla el flow afectado; en triggered pipelines los flows independientes pueden continuar."
+   ]
   },
   {
    "id": "PDF-006",
@@ -387,13 +390,16 @@
    "answer": "A",
    "explanation": "Los deletion vectors (delta.enableDeletionVectors = true) marcan las filas borradas en un archivo auxiliar en vez de reescribir el Parquet. La reescritura física se aplaza al OPTIMIZE programado.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/optimizations/",
+   "source": "https://docs.databricks.com/aws/en/delta/vacuum",
    "difficulty": "hard",
    "type": "scenario",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "Deletion vectors reducen reescrituras en el DELETE, pero OPTIMIZE no equivale por sí solo a una garantía de purga física para cumplimiento. Revisa REORG APPLY (PURGE) y VACUUM."
+   ]
   },
   {
    "id": "PDF-017",
@@ -638,13 +644,16 @@
    "answer": "AD",
    "explanation": "A: rescuedDataColumn (_rescued_data) captura desajustes de tipo, datos malformados y diferencias de mayúsculas. D: cloudFiles.schemaEvolutionMode = addNewColumns incorpora automáticamente las columnas nuevas. rescue no añade columnas, solo las manda a _rescued_data.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/ldp/",
+   "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
    "difficulty": "hard",
    "type": "multi",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "addNewColumns puede detener temporalmente la consulta al actualizar el esquema, que debe reiniciarse. _rescued_data conserva tipos discordantes y columnas no esperadas; no garantiza capturar cualquier archivo JSON malformado."
+   ]
   },
   {
    "id": "PDF-028",
@@ -713,13 +722,16 @@
    "answer": "C",
    "explanation": "CURRENT_TIMESTAMP() es una función no determinista y impide el refresco incremental. Quitándola del SELECT, el motor puede hacer un refresco incremental sin cambiar los resultados.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/ldp/",
+   "source": "https://docs.databricks.com/aws/en/ldp/incremental-refresh",
    "difficulty": "hard",
    "type": "scenario",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "Evitar CURRENT_TIMESTAMP() mejora determinismo, pero el motor decide si se puede refrescar incrementalmente según capacidades y coste; no es una garantía incondicional."
+   ]
   },
   {
    "id": "PDF-031",
@@ -1066,13 +1078,16 @@
    "answer": "D",
    "explanation": "CLUSTER BY AUTO deja que Predictive Optimization elija y ajuste las claves sin mantenimiento manual, y OPTIMIZE FULL se ejecuta una vez para clusterizar los datos existentes. Particionar por user_id (10 M de valores) provocaría explosión de particiones.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/optimizations/",
+   "source": "https://docs.databricks.com/aws/en/delta/clustering",
    "difficulty": "hard",
    "type": "scenario",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "CLUSTER BY AUTO y OPTIMIZE FULL tienen condiciones y costes. Requiere comprobar versión, configuración de predictive optimization y volumen antes de aplicar como receta general."
+   ]
   },
   {
    "id": "PDF-045",
@@ -1192,13 +1207,16 @@
    "answer": "C",
    "explanation": "Una tabla de streaming escribe en modo append, y Spark no soporta una agregación de streaming sin límites (groupBy().count() sin watermark ni ventana) en append. Habría que definirla como vista materializada o usar watermark/ventana.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/ldp/",
+   "source": "https://docs.databricks.com/aws/en/ldp/concepts/streaming-tables",
    "difficulty": "hard",
    "type": "scenario",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "La compatibilidad de agregaciones sin watermark en streaming tables requiere revisión técnica según operator/sink y el modelo declarativo. No considerar la respuesta del PDF confirmada sin ejecutarla en un entorno compatible."
+   ]
   },
   {
    "id": "PDF-050",
@@ -1543,13 +1561,16 @@
    "answer": "B",
    "explanation": "En Unity Catalog los privilegios concedidos en el catálogo se heredan hacia abajo; para leer tablas hacen falta USE CATALOG, USE SCHEMA y SELECT.",
    "whyWrong": [],
-   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
+   "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
    "difficulty": "hard",
    "type": "scenario",
    "origin": "PDF aportado por el usuario",
-   "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
+   "reviewStatus": "requiere_revision_tecnica_prioritaria",
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
-   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
+   "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
+   "reviewWarnings": [
+    "La herencia de privilegios UC debe entenderse con la jerarquía catálogo/esquema/tabla y comprobarse para todos los securables y workspaces aplicables."
+   ]
   },
   {
    "id": "PDF-065",
@@ -1701,5 +1722,18 @@
    "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
    "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks."
   }
- ]
+ ],
+ "qualityReview": {
+  "reviewedAt": "2026-12-01",
+  "priorityQuestions": [
+   5,
+   16,
+   27,
+   30,
+   44,
+   49,
+   63
+  ],
+  "notice": "El enunciado, las opciones y la clave propuesta por el PDF no se modifican. Se añaden advertencias basadas en contraste con docs."
+ }
 }
