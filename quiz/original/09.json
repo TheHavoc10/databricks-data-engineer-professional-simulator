@@ -8,81 +8,81 @@
       "domain": "09",
       "objective": "09.01",
       "title": "Compatibilidad Delta e Iceberg",
-      "stem": "Una tabla Gold debe ser leída por varias herramientas que incluyen motores Iceberg externos. Antes de elegir un formato, ¿qué comprobación es más importante?",
+      "stem": "A Gold table must be readable from Databricks SQL and an external analytics engine that implements Apache Iceberg but does not support Databricks-only Delta features. The team considers Delta UniForm and managed Iceberg. What is the correct engineering decision process?",
       "options": [
-        "Crear un ZORDER de 100 columnas para traducir automáticamente formatos.",
-        "Validar soporte real de lectura/escritura del motor externo, protocolo/versiones, tipos, gobernanza y mantenimiento requeridos.",
-        "Suponer que todos los lectores Iceberg entienden cualquier feature Delta.",
-        "Desactivar transacciones para ganar interoperabilidad."
+        "Choose a supported table/interoperability architecture and validate catalog integration, protocol/version compatibility, read limitations and feature support in the external engine.",
+        "Assume Parquet files guarantee compatibility with all transaction-log features of both Delta and Iceberg.",
+        "Enable arbitrary Delta deletion vectors and assume every Iceberg client immediately understands their semantics.",
+        "Use ZORDER because it converts any table automatically into an Iceberg v3 catalog."
       ],
-      "answer": "B",
-      "explanation": "La interoperabilidad requiere compatibilidad real entre engines, versiones de formato, capacidades, permisos y limitaciones de tipo, no solo que la extensión sea Parquet.",
+      "answer": "A",
+      "explanation": "Interoperabilidad exige comprobar capacidades concretas de motor, catálogo, tipos, protocolos y mantenimiento; compatibilidad del formato físico Parquet no basta.",
       "whyWrong": [
-        "ZORDER no es un convertidor entre Delta e Iceberg.",
         "",
-        "El soporte de formatos/protocolos no es universal.",
-        "Desactivar transacciones sacrifica corrección."
+        "Parquet es almacenamiento de datos, no equivale a compatibilidad de protocolo/metadata.",
+        "Los lectores externos no necesariamente entienden features específicas de Delta.",
+        "ZORDER es layout físico, no un convertidor de catálogo o protocolo."
       ],
       "source": "https://docs.databricks.com/aws/en/iceberg/",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "code": "Consumers: Databricks SQL + third-party Iceberg engine\nCapabilities: Iceberg metadata/catalog versions differ by engine\nWrites: Databricks-controlled, external reads required",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-059",
       "domain": "09",
       "objective": "09.02",
       "title": "Definir el grano de la tabla de hechos",
-      "stem": "Una empresa tiene pedidos con varias líneas. El dashboard quiere ventas por producto y por pedido. ¿Qué decisión debes tomar antes de modelar fact_sales?",
+      "stem": "An e-commerce model has orders with multiple order lines. A new dashboard must aggregate revenue by product and customer while preserving the original sale date. A proposed fact table has exactly one row per customer per month and only a customer_id key. Which model change best supports the stated analytics?",
       "options": [
-        "Crear de inmediato tres columnas con el nombre revenue.",
-        "Duplicar toda la tabla de clientes en cada línea sin clave.",
-        "Hacer SELECT DISTINCT para decidir el grano automáticamente.",
-        "Definir si cada fila representa una línea de pedido o un pedido completo y ajustar medidas/joins a ese grano."
+        "Build a fact_order_line with one row per order line, product/customer/date foreign keys, and additive line net_amount; retain dimension versions where necessary.",
+        "Keep a monthly customer fact only and join products by the first order of that customer.",
+        "Use SELECT DISTINCT to transform any relational schema into a correct star schema automatically.",
+        "Place a CSV of all customers inside each order line as a dimension-free field."
       ],
-      "answer": "D",
-      "explanation": "El grano define qué representa una fila y condiciona sumas, cardinalidades, dimensiones y duplicados; es una decisión de modelado esencial.",
+      "answer": "A",
+      "explanation": "El grano debe ser explícito y suficientemente detallado para las preguntas de negocio. Un fact a nivel línea permite agregar por producto, cliente y fecha sin pérdida de granularidad.",
       "whyWrong": [
-        "El nombre de columna no define la semántica.",
-        "Duplicar atributos no resuelve granularidad.",
-        "DISTINCT no determina el evento analítico representado.",
-        ""
+        "",
+        "Perdería el detalle producto y asignaría importes a productos incorrectos.",
+        "DISTINCT no establece grano de hechos, claves ni dimensiones conformadas.",
+        "Duplica información, impide joins consistentes y no resuelve medidas."
       ],
-      "source": "https://docs.databricks.com/aws/en/uc-semantics/metric-views/basic-modeling",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/metric-views/",
+      "code": "orders(order_id, customer_id, order_ts)\norder_lines(order_id, line_id, product_id, qty, net_amount)\nGoal: revenue by product, customer and date",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     },
     {
       "id": "OF-060",
       "domain": "09",
       "objective": "09.02",
       "title": "Metric view o materialized view",
-      "stem": "Tres dashboards calculan net_revenue con reglas diferentes y el equipo quiere una definición central reutilizable. No exige precalcular físicamente el resultado en este paso. ¿Qué objeto encaja mejor?",
+      "stem": "Finance calculates net_revenue as SUM(line_amount-discount), while Operations calculates SUM(line_amount) in a different dashboard. A central layer should define reusable business measures and dimensions without requiring a materialized copy for each dashboard. Which object addresses the semantic inconsistency most directly?",
       "options": [
-        "Una metric view que defina medidas y dimensiones gobernadas.",
-        "Una materialized view distinta en cada dashboard con lógica divergente.",
-        "Un CSV mensual enviado por correo.",
-        "Una transformación Python UDF separada para cada analista."
+        "Create a Metric View defining named measures and dimensions centrally for downstream consumers.",
+        "Create separate Materialized Views in both dashboards with their existing formulas.",
+        "Use VACUUM on the Gold table so both dashboards discover the same business formula.",
+        "Increase SQL warehouse size so both queries share the same algebra automatically."
       ],
       "answer": "A",
-      "explanation": "Metric views centralizan definición semántica de medidas/dimensiones; una MV se orienta a mantener un resultado de consulta materializado, no por sí sola a asegurar semántica común.",
+      "explanation": "Metric Views aportan semántica compartida para medidas/dimensiones; Materialized Views mantienen resultados calculados, pero no garantizan la unificación de definiciones por sí solas.",
       "whyWrong": [
         "",
-        "Distintas MVs pueden conservar definiciones incompatibles.",
-        "Un CSV no es una capa semántica reutilizable.",
-        "UDFs independientes mantienen discrepancias de definición."
+        "Mantiene reglas divergentes, aunque mejore latencia de lectura.",
+        "VACUUM no define semántica de KPI.",
+        "Más compute no resuelve discrepancias de definición de la medida."
       ],
-      "source": "https://docs.databricks.com/aws/en/uc-semantics/metric-views/basic-modeling",
-      "code": "",
-      "difficulty": "medium",
-      "type": "scenario",
-      "origin": "original basada en documentación oficial",
-      "reviewedFor": "2026-objective-mapping-and-option-alignment"
+      "source": "https://docs.databricks.com/aws/en/metric-views/",
+      "code": "Finance KPI: SUM(line_amount - discount)\nOperations KPI: SUM(line_amount)\nRequired: one centrally governed definition by product and month",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "revisada en diciembre 2026 con documentación pública, ejemplos originales",
+      "reviewedFor": "2026-12-hard-scenario-calibration"
     }
   ]
 }
