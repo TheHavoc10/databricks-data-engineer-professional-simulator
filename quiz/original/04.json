@@ -10,18 +10,18 @@
       "title": "DBUs y coste final",
       "stem": "A FinOps team needs estimated list-price spend for each SKU and month. `system.billing.usage` contains usage quantities by SKU, while `system.billing.list_prices` has effective-dated pricing intervals. Which approach avoids incorrectly multiplying usage by an arbitrary current price?",
       "options": [
+        "Count distinct cluster_id and multiply by a fixed euro value per cluster.",
         "JOIN usage to list_prices on SKU and the interval containing each usage timestamp, then multiply by the applicable price per unit.",
-        "Sum usage_quantity and treat the numerical result as total EUR spend.",
         "JOIN only by SKU, ignoring price validity dates, then SUM all joined price rows.",
-        "Count distinct cluster_id and multiply by a fixed euro value per cluster."
+        "Sum usage_quantity and treat the numerical result as total EUR spend."
       ],
-      "answer": "A",
+      "answer": "B",
       "explanation": "Para estimar coste nominal se asocia cada periodo de uso con la tarifa aplicable. La facturación real puede incluir descuentos y costes externos que no deben confundirse con un cálculo de lista.",
       "whyWrong": [
+        "Los clusters tienen consumos y tarifas diferentes; un número de clusters no representa gasto.",
         "",
-        "usage_quantity es una medida de consumo, no una tarifa monetaria.",
         "Podría duplicar consumo o aplicar tarifas que no estaban vigentes.",
-        "Los clusters tienen consumos y tarifas diferentes; un número de clusters no representa gasto."
+        "usage_quantity es una medida de consumo, no una tarifa monetaria."
       ],
       "source": "https://docs.databricks.com/aws/en/admin/system-tables/billing",
       "code": "SELECT usage_start_time, sku_name, usage_quantity\nFROM system.billing.usage;\n-- Prices vary by sku and effective interval",
@@ -37,16 +37,16 @@
       "title": "Histórico de tareas por Job",
       "stem": "An operations engineer wants SQL reporting of the elapsed run time of individual workflow tasks, including prior failed and successful attempts. The account has system table access. Which combination of fields best supports this analysis?",
       "options": [
-        "Use the Lakeflow task-run timeline, aggregate run intervals as needed, and join task identifiers with result information.",
         "Use `system.billing.list_prices` to find the completion timestamp of each task.",
+        "Use the Lakeflow task-run timeline, aggregate run intervals as needed, and join task identifiers with result information.",
         "Read `DESCRIBE HISTORY` from a table and assume every commit corresponds to one workflow task.",
         "Use the notebook path as the unique run ID because a notebook only runs once."
       ],
-      "answer": "A",
+      "answer": "B",
       "explanation": "Las system tables de Lakeflow dan timelines de ejecución de Jobs y tasks, con identificadores que permiten agregaciones y cálculo de tiempos de actividad.",
       "whyWrong": [
-        "",
         "Pricing history does not track task lifecycle.",
+        "",
         "Un commit de tabla no equivale de forma obligatoria a una tarea de workflow.",
         "Un notebook puede ejecutarse miles de veces y desde tareas distintas."
       ],
@@ -66,16 +66,16 @@
       "options": [
         "Count only files present in the Silver table after the update.",
         "Parse `flow_progress` event log details including data_quality metrics and expectation-level counts.",
-        "Inspect billing SKU names for each notebook in the pipeline.",
-        "Use the latest Git commit date as the proxy for event timestamps."
+        "Use the latest Git commit date as the proxy for event timestamps.",
+        "Inspect billing SKU names for each notebook in the pipeline."
       ],
       "answer": "B",
       "explanation": "Los eventos de progreso de Lakeflow contienen métricas estructuradas de calidad, que permiten relacionar reglas, flows y updates.",
       "whyWrong": [
         "El número de archivos no indica rechazos por expectativa ni actualización.",
         "",
-        "La facturación no contiene el detalle de violaciones de calidad.",
-        "Un commit de código no mide la evolución del procesamiento de registros."
+        "Un commit de código no mide la evolución del procesamiento de registros.",
+        "La facturación no contiene el detalle de violaciones de calidad."
       ],
       "source": "https://docs.databricks.com/aws/en/ldp/monitor-event-logs",
       "code": "SELECT timestamp, event_type, details\nFROM event_log('pipeline-id')\nWHERE event_type = 'flow_progress';",
@@ -91,17 +91,17 @@
       "title": "SLA de frescura, Job en verde",
       "stem": "A SQL alert must trigger when the quality score is below 80 on EACH of the last three fully completed business days. The source query already returns exactly one score per day, excluding today. Which condition correctly catches three consecutive low scores?",
       "options": [
+        "`MAX(avg_quality) < 80 AND COUNT(*) = 3` because the highest of three values must be below 80.",
         "`MIN(avg_quality) < 80` because the minimum identifies all low days.",
         "`AVG(avg_quality) < 80` because averaging forces every score below the threshold.",
-        "`MAX(avg_quality) < 80 AND COUNT(*) = 3` because the highest of three values must be below 80.",
         "`COUNT(*) = 3` because three rows guarantee that all scores are low."
       ],
-      "answer": "C",
+      "answer": "A",
       "explanation": "Para que todos los tres días estén por debajo del umbral, el máximo también debe estarlo. COUNT(*)=3 evita aceptar accidentalmente muestras incompletas.",
       "whyWrong": [
+        "",
         "Un único día bajo haría TRUE aunque los otros dos superasen 80.",
         "Una media menor que 80 puede incluir valores individuales mayores.",
-        "",
         "Comprobar el recuento no verifica el valor de calidad."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/alerts/",
@@ -118,20 +118,20 @@
       "title": "Permisos diferentes entre UI y Job",
       "stem": "The analyst who created a notebook can query `prod.finance.invoices` interactively, but the same SQL fails in a scheduled job with a `PERMISSION_DENIED: USE SCHEMA` error. The job runs as service principal `sp_etl_prod`. Which TWO investigations are most relevant?",
       "options": [
-        "Check that sp_etl_prod has USE CATALOG and USE SCHEMA in addition to the required table SELECT.",
         "Inspect the Job run-as identity and whether it is the same security principal as the interactive user.",
-        "Clear the browser cache of the notebook author.",
+        "Check that sp_etl_prod has USE CATALOG and USE SCHEMA in addition to the required table SELECT.",
+        "Run VACUUM on invoices so the service principal can bypass missing USE SCHEMA.",
         "Add more Spark workers to give the query permission to resolve the schema.",
-        "Run VACUUM on invoices so the service principal can bypass missing USE SCHEMA."
+        "Clear the browser cache of the notebook author."
       ],
       "answer": "AB",
       "explanation": "Un Job puede usar una identidad distinta de la sesión interactiva. UC exige permisos de navegación y operación para la identidad real de ejecución.",
       "whyWrong": [
         "",
         "",
-        "Los grants UC se evalúan en servidor, no en la caché visual del navegador.",
+        "VACUUM no corrige permisos UC de navegación.",
         "Escalar compute no concede privilegios.",
-        "VACUUM no corrige permisos UC de navegación."
+        "Los grants UC se evalúan en servidor, no en la caché visual del navegador."
       ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
       "code": "Principal interactive: analyst@example.com\nJob run_as: sp_etl_prod\nTable: prod.finance.invoices\nError: insufficient privileges to USE SCHEMA",
@@ -147,18 +147,18 @@
       "title": "API con paginación",
       "stem": "A monitoring service lists job runs through the Jobs API. It receives 100 objects per request and misses older runs, although the workspace UI displays them. The service must produce a complete audit for a three-month window. What correction addresses the design flaw?",
       "options": [
-        "Stop after the first page because Jobs API always returns the complete history.",
         "Follow returned pagination state/page tokens until all runs in the requested period are gathered.",
-        "Reset every job's checkpoint so the API can expose older executions.",
-        "Recreate job_id=112 to make run IDs sequential without gaps."
+        "Stop after the first page because Jobs API always returns the complete history.",
+        "Recreate job_id=112 to make run IDs sequential without gaps.",
+        "Reset every job's checkpoint so the API can expose older executions."
       ],
-      "answer": "B",
+      "answer": "A",
       "explanation": "La integración debe seguir el mecanismo de paginación publicado por la versión de Jobs API. No debe confundir un límite por página con un límite del historial existente.",
       "whyWrong": [
-        "El listado está sujeto a paginación; una página puede ser parcial.",
         "",
-        "Los checkpoints de streaming no controlan la paginación de Jobs API.",
-        "Recrear el Job no restaura ejecuciones omitidas por paginación y puede perder continuidad operativa."
+        "El listado está sujeto a paginación; una página puede ser parcial.",
+        "Recrear el Job no restaura ejecuciones omitidas por paginación y puede perder continuidad operativa.",
+        "Los checkpoints de streaming no controlan la paginación de Jobs API."
       ],
       "source": "https://docs.databricks.com/api/workspace/jobs/listruns",
       "code": "GET /api/2.2/jobs/runs/list?job_id=112\n# Response includes has_more / next_page_token semantics",
