@@ -50,7 +50,8 @@ pdf = [q for q in all_q if q["id"].startswith("PDF-")]
 assert len(pdf) == 67
 assert {q["sourceNumber"] for q in pdf}.isdisjoint({9, 19, 64})
 assert len([q for q in pdf if len(q["answer"]) == 2]) == 7
-assert all(q["reviewStatus"] == "respuesta_propuesta_pdf_sin_verificar" for q in pdf)
+assert all(q["reviewStatus"] in {"respuesta_propuesta_pdf_sin_verificar", "requiere_revision_tecnica_prioritaria"} for q in pdf)
+assert sum(q["reviewStatus"] == "requiere_revision_tecnica_prioritaria" for q in pdf) == 7
 assert len({q["id"] for q in all_q}) == len(all_q)
 print(f"OK: {len(all_q)} preguntas, {dict(actual)} bancos, "
       f"{sum(len(q['answer']) > 1 for q in all_q)} múltiples, "
