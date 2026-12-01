@@ -10,20 +10,20 @@
       "title": "Predictive Optimization en tablas managed",
       "stem": "A Unity Catalog managed Delta table receives 500 daily small-file appends and queries are becoming slower. Predictive Optimization is enabled for the relevant scope. The team wants to verify that automatic maintenance is taking place before deleting its manually scheduled maintenance Jobs. Which TWO actions are appropriate?",
       "options": [
-        "Inspect `system.storage.predictive_optimization_operations_history` for maintenance operations and outcomes.",
-        "Measure query performance, file counts and maintenance costs before and after enabling the feature.",
-        "Assume every new table is fully optimized immediately at commit without any operational evidence.",
         "Run `CACHE TABLE` on every table; it becomes the historical record of predictive optimization operations.",
-        "Disable Unity Catalog and migrate to unmanaged raw Parquet to retain predictive optimization."
+        "Disable Unity Catalog and migrate to unmanaged raw Parquet to retain predictive optimization.",
+        "Assume every new table is fully optimized immediately at commit without any operational evidence.",
+        "Measure query performance, file counts and maintenance costs before and after enabling the feature.",
+        "Inspect `system.storage.predictive_optimization_operations_history` for maintenance operations and outcomes."
       ],
-      "answer": "AB",
+      "answer": "DE",
       "explanation": "Predictive Optimization puede administrar mantenimiento sobre tablas UC managed. La verificación combina el histórico de operaciones de sistema con métricas de rendimiento/coste para evitar suposiciones.",
       "whyWrong": [
-        "",
-        "",
-        "La optimización automática es una actividad gestionada, no una garantía de reorganización instantánea por commit.",
         "La caché de consultas no es la system table de operaciones.",
-        "Predictive Optimization se centra en tablas gestionadas compatibles; quitar UC no ayuda."
+        "Predictive Optimization se centra en tablas gestionadas compatibles; quitar UC no ayuda.",
+        "La optimización automática es una actividad gestionada, no una garantía de reorganización instantánea por commit.",
+        "",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/admin/system-tables/predictive-optimization",
       "code": "-- Table: prod.gold.orders (UC managed)\n-- Expected managed tasks: OPTIMIZE, VACUUM, ANALYZE",
@@ -40,17 +40,17 @@
       "stem": "A security officer demands physical purge of an erased customer. DELETE removes rows from the current Delta snapshot, but deletion vectors and older Parquet versions are retained. Assuming the retention window is respected and external backups are handled separately, which sequence addresses this table's physical files?",
       "options": [
         "`OPTIMIZE ZORDER BY(customer_id)` immediately, with no VACUUM.",
+        "Only execute `DESCRIBE HISTORY` to hide the old snapshots.",
         "`REORG TABLE ... APPLY (PURGE)` followed, after applicable retention, by `VACUUM`.",
-        "`CACHE TABLE` and `CLEAR CACHE` to force cloud-file deletion.",
-        "Only execute `DESCRIBE HISTORY` to hide the old snapshots."
+        "`CACHE TABLE` and `CLEAR CACHE` to force cloud-file deletion."
       ],
-      "answer": "B",
+      "answer": "C",
       "explanation": "REORG APPLY(PURGE) reescribe archivos para materializar borrados lógicos; VACUUM elimina archivos históricos elegibles después de su retención. Hay que contemplar copias externas.",
       "whyWrong": [
         "ZORDER es una operación de layout y no asegura una purga física completa de borrados.",
+        "Consultar historial no elimina archivos.",
         "",
-        "El cache no retira archivos Delta del almacenamiento.",
-        "Consultar historial no elimina archivos."
+        "El cache no retira archivos Delta del almacenamiento."
       ],
       "source": "https://docs.databricks.com/aws/en/delta/vacuum",
       "code": "DELETE FROM prod.silver.customers WHERE customer_id = 908;\n-- Table has deletion vectors enabled",
@@ -66,17 +66,17 @@
       "title": "Cache con un único escaneo",
       "stem": "A batch Job reads a 250 GB Delta table once, performs a large join, writes the result, and exits. Stages show substantial spill to disk. A colleague adds `df.cache(); df.count()` before the only join. Which outcome is most plausible?",
       "options": [
-        "The cache can add a materialization scan and memory pressure without reuse; inspect the join and spill first.",
         "Cache guarantees that the Spark join never shuffles any records.",
         "Count() always materializes a compacted Delta table and removes small files.",
+        "The cache can add a materialization scan and memory pressure without reuse; inspect the join and spill first.",
         "The cache survives a Job termination indefinitely and is shared by every workspace."
       ],
-      "answer": "A",
+      "answer": "C",
       "explanation": "Caching es útil cuando se reutiliza el mismo DataFrame; aquí el coste de materializar datos compite con el único consumo y puede empeorar spill.",
       "whyWrong": [
-        "",
         "Persisting inputs does not eliminate redistribution needed for joins.",
         "Count sobre un DataFrame no reescribe archivos Delta de origen.",
+        "",
         "El ciclo de vida de la cache depende del compute y memoria, no es un dato persistente universal."
       ],
       "source": "https://docs.databricks.com/aws/en/optimizations/disk-cache",
@@ -94,19 +94,19 @@
       "stem": "A consumer reads a Delta table's change data feed to maintain a search index. Between versions 212 and 215, one order is inserted, updated and deleted. The indexer needs to tell the difference between change operations and avoid replaying completed commits. Which TWO pieces of state/information are essential?",
       "options": [
         "Inspect `_change_type` for insert, update pre/post image and delete semantics as applicable.",
-        "Persist the last completely applied `_commit_version` as a consumer cursor.",
-        "Treat every row in the change feed as an INSERT into the search index.",
         "Delete all index documents whenever the Delta table is OPTIMIZEd.",
-        "Use the physical input filename as the only business change sequence."
+        "Use the physical input filename as the only business change sequence.",
+        "Persist the last completely applied `_commit_version` as a consumer cursor.",
+        "Treat every row in the change feed as an INSERT into the search index."
       ],
-      "answer": "AB",
+      "answer": "AD",
       "explanation": "Un consumidor incremental interpreta metadatos de cambio y conserva un cursor transaccional durable, de modo que retries no dupliquen eventos ni pierdan deletes.",
       "whyWrong": [
         "",
-        "",
-        "Los eventos incluyen actualizaciones y borrados.",
         "El mantenimiento de archivos no significa que cambie semántica de cada registro.",
-        "La ruta física no identifica por sí sola el orden transaccional del CDF."
+        "La ruta física no identifica por sí sola el orden transaccional del CDF.",
+        "",
+        "Los eventos incluyen actualizaciones y borrados."
       ],
       "source": "https://docs.databricks.com/aws/en/delta/delta-change-data-feed",
       "code": "SELECT _change_type, _commit_version, order_id\nFROM table_changes('prod.silver.orders', 212, 215);",
@@ -122,18 +122,18 @@
       "title": "Identificar skew mediante tareas",
       "stem": "A Spark UI stage has 128 tasks. 127 tasks finish within 8 s, but one task takes 9 minutes and spills 40 GB after a join on merchant_id. The dataset includes a merchant representing 70% of all rows. Which hypothesis should be tested first?",
       "options": [
-        "A data-skew issue: one join key concentrates data, producing one unusually heavy partition.",
-        "The system timezone makes a single partition take longer than all others.",
         "The size of the SQL Warehouse header is too small to display all results.",
-        "A missing USE CATALOG privilege causes only one worker to spill data."
+        "A missing USE CATALOG privilege causes only one worker to spill data.",
+        "The system timezone makes a single partition take longer than all others.",
+        "A data-skew issue: one join key concentrates data, producing one unusually heavy partition."
       ],
-      "answer": "A",
+      "answer": "D",
       "explanation": "Una cola larga de tareas y bytes de shuffle concentrados en una clave popular es síntoma clásico de skew. Se investiga con cardinalidad por clave y ejecución física antes de cambiar recursos.",
       "whyWrong": [
-        "",
-        "El huso horario no explica una distribución tan asimétrica de datos de shuffle.",
         "El perfil de UI no limita el tiempo de tarea por su cabecera.",
-        "Una denegación de privilegios bloquea la consulta, no causa una partición sesgada."
+        "Una denegación de privilegios bloquea la consulta, no causa una partición sesgada.",
+        "El huso horario no explica una distribución tan asimétrica de datos de shuffle.",
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/queries/query-profile",
       "code": "fact_events JOIN dim_promotions USING (merchant_id)\n# one merchant_id accounts for ~70% of fact rows",
@@ -149,18 +149,18 @@
       "title": "ZORDER en tabla liquid-clustered",
       "stem": "A table was created with liquid clustering on customer_id. A maintenance script built for an older ZORDER table now issues `OPTIMIZE table ZORDER BY (customer_id)`. Which correction aligns with the table's existing layout?",
       "options": [
+        "Use `VACUUM ... ZORDER BY(customer_id)` to rewrite layout and remove tombstones.",
         "Keep the ZORDER clause because Databricks automatically merges both layouts.",
-        "Change to `OPTIMIZE prod.gold.orders`, optionally using supported FULL semantics for required reclustering.",
         "Replace liquid clustering with `PARTITIONED BY (order_id)` where order_id is unique.",
-        "Use `VACUUM ... ZORDER BY(customer_id)` to rewrite layout and remove tombstones."
+        "Change to `OPTIMIZE prod.gold.orders`, optionally using supported FULL semantics for required reclustering."
       ],
-      "answer": "B",
+      "answer": "D",
       "explanation": "Liquid clustering y ZORDER son estrategias físicas diferentes. OPTIMIZE respeta clustering y puede incluir FULL según compatibilidad/runtime y necesidad de reclustering.",
       "whyWrong": [
+        "VACUUM no acepta una cláusula de distribución ZORDER.",
         "Liquid clustering y ZORDER no se aplican conjuntamente a la misma tabla.",
-        "",
         "Particionar por identificador prácticamente único genera demasiadas carpetas y archivos.",
-        "VACUUM no acepta una cláusula de distribución ZORDER."
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/delta/clustering",
       "code": "CREATE TABLE prod.gold.orders (...) CLUSTER BY (customer_id);\nOPTIMIZE prod.gold.orders ZORDER BY (customer_id);",
@@ -203,18 +203,18 @@
       "title": "Broadcast de dimensión pequeña",
       "stem": "A Spark SQL join between a 3 TB transaction table and a filtered 4 MB dimension unexpectedly chooses sort-merge join, producing an expensive shuffle. The join type supports broadcast of the small side. What controlled experiment is most relevant?",
       "options": [
-        "Broadcast the filtered dimension and compare physical plan, runtime and memory impact before adopting it.",
-        "Broadcast the fact table because the larger dataset has more partitions.",
         "Raise shuffle partitions to one million, expecting all shuffle to disappear.",
-        "Convert all dimension keys to strings and use a Python UDF join predicate."
+        "Broadcast the filtered dimension and compare physical plan, runtime and memory impact before adopting it.",
+        "Convert all dimension keys to strings and use a Python UDF join predicate.",
+        "Broadcast the fact table because the larger dataset has more partitions."
       ],
-      "answer": "A",
+      "answer": "B",
       "explanation": "Broadcast hash join puede evitar un shuffle costoso del lado grande si el join y el tamaño efectivo de la dimensión lo permiten; debe medirse y comprobarse en el plan.",
       "whyWrong": [
-        "",
-        "Difundir 3 TB es inviable frente a una dimensión pequeña.",
         "Más particiones no elimina automáticamente el intercambio de un sort-merge join.",
-        "Introduce conversiones y posible pérdida de optimizaciones."
+        "",
+        "Introduce conversiones y posible pérdida de optimizaciones.",
+        "Difundir 3 TB es inviable frente a una dimensión pequeña."
       ],
       "source": "https://docs.databricks.com/aws/en/sql/user/queries/query-profile",
       "code": "SELECT f.txn_id, d.category\nFROM fact_txn f JOIN dim_category d ON f.cat_id=d.cat_id\n-- dim_category is 4 MB after filtering",
@@ -230,20 +230,20 @@
       "title": "Small files y data skipping",
       "stem": "A Gold table accumulates 80,000 very small Delta files due to frequent microbatches. A query profile shows high metadata overhead and filters by a stable customer_id column. Which TWO maintenance actions should be evaluated (while measuring real query patterns)?",
       "options": [
-        "Run compatible OPTIMIZE/compaction to reduce the overhead of active small files.",
         "Evaluate liquid clustering on selective filter keys and measure file pruning.",
+        "Force one worker for all reads to avoid metadata coordination.",
         "Only run VACUUM, which compacts current files into larger data files.",
         "Immediately partition by order_id because its cardinality is very high.",
-        "Force one worker for all reads to avoid metadata coordination."
+        "Run compatible OPTIMIZE/compaction to reduce the overhead of active small files."
       ],
-      "answer": "AB",
+      "answer": "AE",
       "explanation": "Los problemas de small files requieren compactación y, según filtros, una estrategia de layout/data skipping. La eficacia se verifica con consultas repetibles, no con suposiciones.",
       "whyWrong": [
         "",
-        "",
+        "Puede reducir paralelismo sin resolver el layout y empeorar tiempos.",
         "VACUUM borra archivos históricos elegibles, no compacta necesariamente los actuales.",
         "Una clave casi única es mala elección de particionado estático.",
-        "Puede reducir paralelismo sin resolver el layout y empeorar tiempos."
+        ""
       ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/delta-optimize",
       "code": "DESCRIBE DETAIL prod.gold.customer_activity;\n-- numFiles: ~80_000; frequent customer_id predicates",
