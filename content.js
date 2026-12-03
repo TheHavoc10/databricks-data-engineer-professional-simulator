@@ -2050,7 +2050,7 @@ window.DE_PRO_DATA = {
     "security": 83
   },
   "meta": {
-    "version": "3.2.0",
+    "version": "3.3.0",
     "date": "2026-10-21",
     "objectives": 45,
     "description": "Academia Professional: 45 lecciones técnicas, 16 guías prácticas, teoría, seguimiento y notas."
