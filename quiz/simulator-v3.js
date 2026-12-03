@@ -1,7 +1,7 @@
 (function(){
 "use strict";
-const FILES=[...["01","02","03","04","05","06","07","08","09"].map(n=>["quiz/original/"+n+".json","original"]),...["01","02","03"].map(n=>["quiz/advanced/"+n+".json","advanced"]),["quiz/pdf-aportado.json","pdf"]];
-const BANKS={all:"Combinado · 172",original:"Originales revisadas · 60",advanced:"Avanzadas · 45",pdf:"PDF aportado · 67"};
+const FILES=[...["01","02","03","04","05","06","07","08","09"].map(n=>["quiz/original/"+n+".json","original"]),...["01","02","03"].map(n=>["quiz/advanced/"+n+".json","advanced"]),...["04","05"].map(n=>["quiz/advanced/"+n+".json","refuerzo"]),["quiz/pdf-aportado.json","pdf"]];
+const BANKS={all:"Combinado · 197",original:"Originales revisadas · 60",advanced:"Avanzadas · 45",refuerzo:"Refuerzo nuevo PDF · 25",pdf:"PDF aportado · 67"};
 const DOMAINS={"01":"Desarrollo Python y SQL","02":"Ingesta","03":"Transformación y calidad","04":"Observabilidad","05":"Optimización","06":"Seguridad","07":"Gobierno","08":"CI/CD y debugging","09":"Modelado"};
 const QUOTAS={"01":14,"02":7,"03":7,"04":6,"05":9,"06":5,"07":3,"08":6,"09":3};
 const KEY="de-pro-original-exam-v1";
@@ -22,11 +22,11 @@ function sample(pool,n){let picked=[],used=new Set();for(const [domain,qty] of O
 function selectBanks(id){return '<label>Banco<select id="'+id+'">'+Object.entries(BANKS).map(([v,n])=>'<option value="'+v+'">'+esc(n)+'</option>').join("")+'</select></label>'}
 function shell(){return '<div class="oq oq-v3" id="oq-root"><div id="oq-view"><p>Cargando preguntas…</p></div></div>'}
 function menu(){
- return '<div class="oq-hero"><div><div class="eyebrow">SIMULADOR PROFESSIONAL 2026</div><h1>172 preguntas en tres bancos</h1><p>Preguntas originales, escenarios avanzados y preguntas del PDF aportado, incluyendo selección múltiple, APIs, comandos y código.</p><div class="oq-tags"><span>60 revisadas</span><span>45 nuevas</span><span>67 del PDF</span><span>29 de selección múltiple</span></div></div><div class="oq-hero-side"><strong>'+Object.values(st.progress).filter(v=>v.correct).length+'/172</strong><span>acertadas en modo estudio</span></div></div>'+
+ return '<div class="oq-hero"><div><div class="eyebrow">SIMULADOR PROFESSIONAL 2026</div><h1>197 preguntas en cuatro bancos</h1><p>Preguntas originales, escenarios avanzados y preguntas del PDF aportado, incluyendo selección múltiple, APIs, comandos y código.</p><div class="oq-tags"><span>60 revisadas</span><span>45 avanzadas</span><span>25 nuevas de refuerzo</span><span>67 del PDF previo</span><span>34 de selección múltiple</span></div></div><div class="oq-hero-side"><strong>'+Object.values(st.progress).filter(v=>v.correct).length+'/172</strong><span>acertadas en modo estudio</span></div></div>'+
  '<div class="oq-pdf-note oq-warning-box"><strong>Nota de fiabilidad</strong><p>Las respuestas del PDF se muestran como propuestas por el documento y no han sido verificadas una a una. Se excluyeron los números 9, 19 y 64 por estar incompletos. Ningún banco contiene preguntas oficiales avaladas por Databricks.</p></div>'+
  '<div class="oq-setup-grid"><section class="panel oq-setup-card"><div class="oq-mode-icon">◈</div><h2>Modo estudio</h2><p>Escoge banco y bloque. Corrige de inmediato, consulta la explicación y enlaza con la Academia.</p>'+selectBanks("study-bank")+
  '<label>Bloque<select id="study-domain"><option value="all">Todos los bloques</option>'+Object.entries(DOMAINS).map(([k,v])=>'<option value="'+k+'">'+k+' · '+esc(v)+'</option>').join("")+'</select></label><button class="button primary" data-v3="study">Empezar estudio →</button></section>'+
- '<section class="panel oq-setup-card"><div class="oq-mode-icon">⏱</div><h2>Modo examen</h2><p>60 preguntas/120 min en el modo combinado, el original o PDF. El banco avanzado ofrece 45 preguntas/90 min.</p>'+selectBanks("exam-bank")+
+ '<section class="panel oq-setup-card"><div class="oq-mode-icon">⏱</div><h2>Modo examen</h2><p>El modo combinado utiliza 60 preguntas/120 min. Cada banco individual utiliza hasta 60 preguntas y un tiempo proporcional de dos minutos por pregunta.</p>'+selectBanks("exam-bank")+
  '<div class="oq-timer-explainer">No se revelan las soluciones hasta finalizar. Las respuestas múltiples exigen acertar las dos opciones.</div><button class="button primary" data-v3="exam">Iniciar examen →</button></section></div>'+
  '<div class="oq-archive-link"><b>Archivo comunitario anterior</b><p>Los 196 ítems de 2025 permanecen en una sección independiente.</p><a class="button ghost" href="#/archive">Abrir archivo histórico →</a></div>'+
  '<section class="panel oq-history"><h3>Últimos simulacros</h3>'+(st.history.length?st.history.slice(-7).reverse().map(v=>'<div class="oq-history-row"><span>'+esc((v.date||"").slice(0,10))+' · '+esc((BANKS[v.bank]||"Anterior")+(v.previousVersion?" · versión previa":""))+'</span><strong>'+v.correct+'/'+v.total+'</strong><span>'+v.percent+'% · '+v.minutes+' min</span></div>').join(""):'<p class="muted">Aún no hay simulacros finalizados.</p>')+'</section>';
@@ -99,7 +99,7 @@ function action(e){let b=e.target.closest("[data-v3]");if(!b)return;let op=b.dat
  else return;
  lastClick=null;save();render()}
 function tick(){if(!st.session||st.session.mode!=="exam"||st.session.finished)return;const t=document.querySelector("#oq-clock");if(t)t.textContent=clockText(st.session);if(remain(st.session)===0)finish(true)}
-async function loadBank(){if(bank)return bank;if(!loading)loading=Promise.all(FILES.map(async([path,id])=>{let r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error(path+": HTTP "+r.status);let d=await r.json();return d.questions.map(q=>({...q,bankId:id}))})).then(x=>{bank=x.flat();if(bank.length!==172)throw Error("Banco incompleto: "+bank.length+"/172");if(st.originalRevision!==ORIGINAL_REVISION){
+async function loadBank(){if(bank)return bank;if(!loading)loading=Promise.all(FILES.map(async([path,id])=>{let r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error(path+": HTTP "+r.status);let d=await r.json();return d.questions.map(q=>({...q,bankId:id}))})).then(x=>{bank=x.flat();if(bank.length!==197)throw Error("Banco incompleto: "+bank.length+"/197");if(st.originalRevision!==ORIGINAL_REVISION){
  const hadOriginal=!!st.session?.ids?.some(id=>id.startsWith("OF-"));
  if(hadOriginal)st.session=null;
  for(const id of Object.keys(st.progress||{}))if(id.startsWith("OF-"))delete st.progress[id];
