@@ -1,0 +1,398 @@
+{
+  "name": "Escenarios originales extra — fundamentos exactos y operaciones",
+  "batch": 4,
+  "questions": [
+    {
+      "id": "AV-046",
+      "objective": "04.04",
+      "domain": "04",
+      "title": "Legacy alert versus new alert engine",
+      "stem": "A monitoring team migrates an older Databricks SQL alert to the current alert experience. Their integration assumes every alert starts with UNKNOWN until its first query evaluation. Which change must be considered when updating that integration?",
+      "code": "",
+      "options": [
+        "The new alert implementation always waits for two consecutive failed evaluations before firing.",
+        "Legacy alerts can report UNKNOWN before evaluation, while the newer alert-state model differs and should be handled separately.",
+        "The new implementation no longer evaluates SQL queries and must use notebook code.",
+        "Legacy alerts always start in TRIGGERED and must be cleared manually."
+      ],
+      "answer": "B",
+      "explanation": "Los estados deben interpretarse según la versión de alertas. Las clásicas admiten UNKNOWN; el modelo reciente ha cambiado estados y tratamiento de errores.",
+      "whyWrong": [
+        "La evaluación doble no es una regla universal del motor nuevo.",
+        "",
+        "Databricks SQL alerts siguen evaluando condiciones sobre consultas.",
+        "Las alertas clásicas podían estar en UNKNOWN cuando faltaba una evaluación."
+      ],
+      "source": "https://docs.databricks.com/aws/en/sql/user/alerts/legacy",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-047",
+      "objective": "01.06",
+      "domain": "01",
+      "title": "Aggregate alias in SQL WHERE",
+      "stem": "A revenue query aliases SUM(net_amount) to monthly_total and attempts to filter the result inside WHERE. Spark SQL raises an unresolved column error. Which rewrite correctly filters groups instead of input rows?",
+      "code": "SELECT region, SUM(net_amount) AS monthly_total\nFROM sales\nGROUP BY region\nHAVING SUM(net_amount) >= 9000;",
+      "options": [
+        "Move the condition to a HAVING clause such as `HAVING SUM(net_amount) >= 9000`.",
+        "Replace WHERE with ORDER BY to remove groups with small totals.",
+        "Keep WHERE monthly_total >= 9000 and add DISTINCT before SUM.",
+        "Add LIMIT 1 after the query to force monthly_total evaluation."
+      ],
+      "answer": "A",
+      "explanation": "WHERE filtra filas antes de GROUP BY. HAVING evalúa condiciones sobre agregados una vez agrupados los registros.",
+      "whyWrong": [
+        "",
+        "ORDER BY ordena filas pero no elimina agregados menores de un umbral.",
+        "El alias de agregación aún no es accesible en la fase WHERE.",
+        "LIMIT no convierte un predicado WHERE en filtro posterior a GROUP BY."
+      ],
+      "source": "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-having",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-048",
+      "objective": "01.03",
+      "domain": "01",
+      "title": "SQL invocation of Python UDF",
+      "stem": "A Python notebook declares a PySpark UDF with @udf and can call it in a DataFrame expression. A SQL expression later tries to invoke the short function name `normalize_zip` but returns UNRESOLVED_ROUTINE. The team is not allowed to create persistent Unity Catalog functions. Which change addresses the missing SQL registration?",
+      "code": "@F.udf(\"string\")\ndef normalize_zip(zip_code):\n    return zip_code.strip() if zip_code else None\nspark.udf.register(\"normalize_zip\", normalize_zip)",
+      "options": [
+        "Register `normalize_zip` as a session SQL UDF using `spark.udf.register('normalize_zip', normalize_zip)` before executing SQL.",
+        "Set the UDF return type to NULLTYPE because SQL cannot interpret Python STRING returns.",
+        "Wrap `normalize_zip` in pandas_udf without registering it.",
+        "Create a Delta table called normalize_zip with a single column named return_value."
+      ],
+      "answer": "A",
+      "explanation": "El registro de UDFs vincula el nombre SQL con la función Python en la sesión; no obliga a crear una función UC persistente.",
+      "whyWrong": [
+        "",
+        "El tipo de salida no registra el nombre de la rutina en el catálogo SQL de sesión.",
+        "Cambiar el decorador no expone automáticamente el nombre SQL deseado.",
+        "Una tabla de Delta no crea una función SQL invocable."
+      ],
+      "source": "https://docs.databricks.com/aws/en/pyspark/reference/classes/udfregistration/register",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-049",
+      "objective": "03.01",
+      "domain": "03",
+      "title": "Retaining empty arrays when expanding",
+      "stem": "A reporting table contains preferences as ARRAY<STRING>. Its authors need to return at least one result row for each account, including accounts whose preferences array is NULL or empty. `explode(preferences)` currently removes those accounts from the result. What is the correct generator?",
+      "code": "SELECT account_id, item\nFROM account_preferences\nLATERAL VIEW OUTER explode(preferences) AS item;",
+      "options": [
+        "Use `explode_outer(preferences)` so NULL or empty arrays produce a row with a NULL generated value.",
+        "Use `explode(preferences)` with WHERE preferences IS NULL.",
+        "Use `size(preferences)` directly as the generated string value.",
+        "Use `array_distinct(preferences)` because removing duplicates keeps empty accounts."
+      ],
+      "answer": "A",
+      "explanation": "explode_outer permite conservar la fila de origen incluso cuando la colección es NULL o no contiene elementos.",
+      "whyWrong": [
+        "",
+        "El generador produce cero filas para NULL o array vacío y WHERE no puede recuperar la fila perdida.",
+        "size calcula cardinalidad, no despliega elementos ni conserva la columna generada esperada.",
+        "array_distinct no transforma arrays en filas."
+      ],
+      "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/explode_outer",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-050",
+      "objective": "03.02",
+      "domain": "03",
+      "title": "Flatten a VARIANT array with table-valued function",
+      "stem": "A VARIANT field has nested arrays of shipping methods. A SQL projection needs one row per method with the corresponding row's shipment_id. Which combination produces the correct row expansion?",
+      "code": "SELECT shipment_id, v.value::STRING AS method\nFROM bronze_shipments,\nLATERAL variant_explode(payload:methods) AS v;",
+      "options": [
+        "Use a LATERAL `variant_explode(payload:methods)` relation and read its `value` field as a typed string.",
+        "Cast the entire array to STRING and expect Databricks to emit a separate row for each substring.",
+        "Use `count(payload:methods)` without lateral correlation.",
+        "Use `posexplode(payload)` on the complete VARIANT object without extracting the methods path."
+      ],
+      "answer": "A",
+      "explanation": "variant_explode es una función tabular que entrega elementos de colecciones VARIANT; LATERAL mantiene la relación con la fila de entrada.",
+      "whyWrong": [
+        "",
+        "Una conversión escalar no descompone un array en filas.",
+        "COUNT agrega filas y no expande elementos por envío.",
+        "El objetivo es una ruta array concreta de VARIANT y su correlación lateral."
+      ],
+      "source": "https://docs.databricks.com/aws/en/sql/language-manual/functions/variant_explode",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-051",
+      "objective": "08.03",
+      "domain": "08",
+      "title": "Development target controls",
+      "stem": "An engineer deploys a bundle containing a daily scheduled Job into a development target with `mode: development`. No explicit schedule override has been configured. What effect of development mode helps prevent accidental test runs?",
+      "code": "targets:\n  test:\n    mode: development\n    workspace:\n      host: https://example.cloud.databricks.com",
+      "options": [
+        "The resources are typically name-prefixed for the developer and scheduled triggers are paused by development presets.",
+        "The Job automatically runs all scheduled tasks immediately after every deployment.",
+        "The bundle YAML is ignored and all resources become temporary session objects.",
+        "Databricks permanently removes the schedule from the YAML source files."
+      ],
+      "answer": "A",
+      "explanation": "En modo development se aplican ajustes como prefijos y pausa de triggers/schedules, sujetos a presets y configuración compatible.",
+      "whyWrong": [
+        "",
+        "El modo de desarrollo prioriza prevenir ejecuciones automáticas accidentales.",
+        "El deploy crea o actualiza recursos del workspace, no vistas de sesión.",
+        "El despliegue no tiene por qué modificar el repositorio de configuración."
+      ],
+      "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-052",
+      "objective": "08.03",
+      "domain": "08",
+      "title": "Avoid duplicate resources after generating a bundle",
+      "stem": "A company imports the YAML representation of an existing production pipeline into a bundle project. A first bundle deploy creates another pipeline with almost the same name. The YAML is valid, but the original pipeline ID has not been associated with the bundle resource key. Which operation prevents duplicates on subsequent deployment?",
+      "code": "databricks bundle generate pipeline --existing-pipeline-id 58122\ndatabricks bundle deployment bind existing_pipe 58122 -t prod\ndatabricks bundle deploy -t prod",
+      "options": [
+        "Use `databricks bundle deployment bind <resource-key> <existing-pipeline-id> -t prod` before deploy.",
+        "Run `databricks bundle validate` repeatedly until it discovers matching names automatically.",
+        "Rename the YAML file to exactly match the pipeline's display name.",
+        "Set `existing_cluster_id` to the pipeline ID in every task."
+      ],
+      "answer": "A",
+      "explanation": "Bind vincula un recurso declarado a un ID remoto ya existente, para que las siguientes acciones de deploy lo administren en lugar de crear otro.",
+      "whyWrong": [
+        "",
+        "Validate comprueba configuración pero no vincula recursos remotos por nombre.",
+        "El nombre del archivo no constituye la identidad remota del recurso.",
+        "Los identificadores de cluster no enlazan un recurso pipeline con un Bundle."
+      ],
+      "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/migrate-resources",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-053",
+      "objective": "01.02",
+      "domain": "01",
+      "title": "Consistent serverless notebook dependencies",
+      "stem": "A notebook runs interactively on serverless and as a scheduled notebook task. It depends on a pinned private wheel stored in a Unity Catalog Volume. The code review policy forbids `%pip` commands inside the notebook. How can the team keep the dependency set consistent between both execution paths?",
+      "code": "/Volumes/team/shared/wheels/parserlib-3.1.0-py3-none-any.whl",
+      "options": [
+        "Add the wheel to the notebook's Environment dependencies and use the Notebook Environment for its Job task.",
+        "Attach a classic cluster init script to the serverless notebook and expect it to run before each cell.",
+        "Set a job environment containing the wheel and assume interactive notebooks automatically inherit it.",
+        "Download the wheel from an arbitrary public URL on every execution and leave the version unpinned."
+      ],
+      "answer": "A",
+      "explanation": "El panel Environment configura dependencias de notebooks serverless, incluidas rutas de volumes, y puede compartirse con tareas que utilizan el Notebook Environment.",
+      "whyWrong": [
+        "",
+        "Los init scripts clásicos no son el mecanismo de dependencias de serverless.",
+        "Las sesiones interactivas no heredan automáticamente dependencias de un Job.",
+        "Rompe la versión fija y añade dependencia externa innecesaria."
+      ],
+      "source": "https://docs.databricks.com/aws/en/compute/serverless/dependencies",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-054",
+      "objective": "08.01",
+      "domain": "08",
+      "title": "Locate init-script startup failure",
+      "stem": "A classic compute configuration points to a cluster-scoped init script. The cluster never reaches RUNNING after the script exits nonzero. Cluster log delivery is enabled to cloud storage. Where should the operator look for the actual stdout and stderr emitted by the failing script?",
+      "code": "<cluster-log-path>/<cluster-id>/init_scripts/",
+      "options": [
+        "The `init_scripts` directory under the cluster log delivery path, using the container-specific log folders.",
+        "The Delta transaction log of the output target table.",
+        "Only the Spark task shuffle metrics in Query Profile.",
+        "The GitHub Actions pull request checks for the last changed notebook."
+      ],
+      "answer": "A",
+      "explanation": "Los logs de scripts de inicialización se escriben en la ruta dedicada init_scripts cuando existe entrega de logs, o localmente bajo /databricks/init_scripts si no existe.",
+      "whyWrong": [
+        "",
+        "Un script falla antes de que exista una escritura Delta relevante.",
+        "Los scripts de inicialización no son tareas de shuffle de una consulta.",
+        "La CI remota no captura automáticamente stdout/stderr del init script del cluster."
+      ],
+      "source": "https://docs.databricks.com/aws/en/init-scripts/logs",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-055",
+      "objective": "06.01",
+      "domain": "06",
+      "title": "Persistent Python UDF callable across workspaces",
+      "stem": "A persistent Python UDF is registered in Unity Catalog and works for its owner. A colleague in another workspace attached to the same metastore can use the catalog and schema, but receives a permission error when calling the function. What additional privilege should be investigated first?",
+      "code": "",
+      "options": [
+        "EXECUTE on the function, provided catalog and schema usage privileges are already satisfied.",
+        "CREATE FUNCTION on every schema in the metastore.",
+        "MODIFY on the source Delta table used by the colleague.",
+        "CAN MANAGE on the entire account to bypass all Unity Catalog controls."
+      ],
+      "answer": "A",
+      "explanation": "Una función persistente UC es un securable. El consumidor necesita EXECUTE más los privilegios de uso de los padres; no importa que acceda desde otro workspace con el mismo metastore.",
+      "whyWrong": [
+        "",
+        "Crear nuevas funciones no es necesario para ejecutar una UDF existente.",
+        "MODIFY da capacidad de escritura, no sustituye EXECUTE sobre la función.",
+        "No respeta mínimo privilegio y no es la condición de consumo prevista."
+      ],
+      "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/permissions-concepts",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-056",
+      "objective": "01.09",
+      "domain": "01",
+      "title": "Dynamic object fields inside For each",
+      "stem": "An upstream task returns an array of objects containing `store_id` and `region`, and a For each task runs a nested notebook once per object. Which task parameter value passes the current object's store_id to that notebook?",
+      "code": "input: [{\"store_id\": 104, \"region\": \"west\"}, {\"store_id\": 105, \"region\":\"east\"}]\nnested parameter store: \"{{input.store_id}}\"",
+      "options": [
+        "`{{input.store_id}}`",
+        "`{{tasks.previous.output.store_id}}` without indexing the collection.",
+        "`{{foreach.current.store_id}}`",
+        "`{{input[0].store_id}}` for every iteration."
+      ],
+      "answer": "A",
+      "explanation": "En For each, `{{input}}` representa el elemento de iteración, y `{{input.<campo>}}` extrae una propiedad de un objeto.",
+      "whyWrong": [
+        "",
+        "La referencia a la salida no selecciona el elemento actual del bucle.",
+        "Databricks no define esa referencia dinámica para el elemento.",
+        "El bucle ya presenta el elemento actual, no una colección que deba indexarse constantemente."
+      ],
+      "source": "https://docs.databricks.com/aws/en/jobs/dynamic-value-references",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-057",
+      "objective": "05.05",
+      "domain": "05",
+      "title": "Driver OOM with idle Spark workers",
+      "stem": "A PySpark Job loads a large JSON dataset with pandas.read_json on the driver, then performs Python feature engineering before converting to Spark. Worker CPU stays near zero, but the driver runs out of memory. Which change addresses the architectural bottleneck?",
+      "code": "",
+      "options": [
+        "Load and transform data with distributed Spark operators rather than collecting the full workload into driver pandas.",
+        "Increase the number of executor workers, leaving pandas.read_json on the driver unchanged.",
+        "Enable Photon and expect it to accelerate arbitrary local pandas operations.",
+        "Add ORDER BY to the pandas DataFrame before writing Delta."
+      ],
+      "answer": "A",
+      "explanation": "El cuello de botella es la concentración del trabajo en el driver. Migrar lectura y transformaciones a Spark permite distribuir memoria y ejecución entre workers.",
+      "whyWrong": [
+        "",
+        "Pandas local no distribuye la operación del driver por añadir ejecutores.",
+        "Photon acelera operadores compatibles de Databricks, no convierte pandas local en distribuido.",
+        "Ordenar localmente no distribuye memoria y puede aumentarla."
+      ],
+      "source": "https://docs.databricks.com/aws/en/pyspark/",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-058",
+      "objective": "04.04",
+      "domain": "04",
+      "title": "Separate success and failure email notifications",
+      "stem": "A production ETL job must alert a reliability distribution list on failure and a different reporting distribution list upon successful completion. The organization forbids custom tasks, notebooks and external automation. Which TWO Job settings satisfy this?",
+      "code": "",
+      "options": [
+        "Configure a Failure event email destination for the reliability list.",
+        "Create a Python notebook task that manually sends a notification with SMTP.",
+        "Disable task retries, which automatically sends emails to all workspace users.",
+        "Configure a Success event email destination for the reporting list.",
+        "Set the workspace display name to the reporting distribution list."
+      ],
+      "answer": "AD",
+      "explanation": "Lakeflow Jobs expone notificaciones por evento de éxito y fallo, con destinatarios diferentes, sin programar servicios propios.",
+      "whyWrong": [
+        "",
+        "El enunciado prohíbe lógica personalizada y notebooks para notificaciones.",
+        "Los reintentos no crean por sí mismos destinatarios de notificación.",
+        "",
+        "El nombre de workspace no configura destinatarios de correo del Job."
+      ],
+      "source": "https://docs.databricks.com/aws/en/jobs/notifications",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-059",
+      "objective": "04.02",
+      "domain": "04",
+      "title": "Audit evidence is not Spark execution trace",
+      "stem": "An incident response analyst queries `system.access.audit` to identify whether an employee issued SELECT against confidential data. They also need the bytes shuffled by the Spark tasks executing that SELECT. What is the correct telemetry boundary?",
+      "code": "",
+      "options": [
+        "Audit events capture platform API and access activity; Spark UI and query profiles provide stage/task and shuffle metrics.",
+        "system.access.audit has one row per Spark reduce task, including shuffle bytes.",
+        "All Spark execution traces appear as changes to the Unity Catalog privileges table.",
+        "An audit record's `source_ip_address` equals the number of bytes processed by executors."
+      ],
+      "answer": "A",
+      "explanation": "La auditoría permite responder quién accedió o qué API llamó; el rendimiento de operadores y shuffle se investiga con otra telemetría técnica.",
+      "whyWrong": [
+        "",
+        "La tabla de auditoría no es una traza física de cada tarea Spark.",
+        "Los permisos no son el histórico detallado de ejecución física.",
+        "Un origen IP es metadato de acceso, no telemetría de transferencia."
+      ],
+      "source": "https://docs.databricks.com/aws/en/admin/system-tables/audit-logs",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-060",
+      "objective": "07.01",
+      "domain": "07",
+      "title": "Apply an explicit UC column tag",
+      "stem": "An HR data owner has an existing UC table and must tag exactly its `national_id` column as data_classification=sensitive, without assigning a tag to the whole table. Which SQL statement uses the column-targeted syntax?",
+      "code": "ALTER TABLE hr.people.worker\nALTER COLUMN national_id\nSET TAGS ('data_classification' = 'sensitive');",
+      "options": [
+        "`ALTER TABLE hr.people.worker ALTER COLUMN national_id SET TAGS ('data_classification' = 'sensitive');`",
+        "`ALTER TABLE hr.people.worker SET TAGS ('national_id.data_classification'='sensitive');`",
+        "`ALTER TABLE hr.people.worker MODIFY COLUMN national_id TAG 'sensitive';`",
+        "`GRANT TAG ON COLUMN hr.people.worker.national_id TO reviewers;`"
+      ],
+      "answer": "A",
+      "explanation": "ALTER COLUMN ... SET TAGS aplica una etiqueta a una columna en lugar de a la tabla completa; la política de permisos de tags se evalúa aparte.",
+      "whyWrong": [
+        "",
+        "Esa sentencia etiqueta la tabla con otra clave, no la columna objetivo.",
+        "No es la sintaxis documentada de ALTER COLUMN SET TAGS.",
+        "Un privilegio no asigna automáticamente un valor de etiqueta."
+      ],
+      "source": "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-alter-table",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    }
+  ]
+}
