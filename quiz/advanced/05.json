@@ -1,0 +1,274 @@
+{
+  "name": "Escenarios originales extra — interoperabilidad, CDC y casos límite",
+  "batch": 5,
+  "questions": [
+    {
+      "id": "AV-061",
+      "objective": "02.04",
+      "domain": "02",
+      "title": "OpenSharing filters and historical incremental reads",
+      "stem": "A provider prepares a read-only share for an external organization that does not operate a Databricks metastore. The partner should only see a single region and must be able to consume supported incremental history. Which TWO actions are appropriate when supported for the table and recipient type?",
+      "code": "",
+      "options": [
+        "Add the table to an OpenSharing share with a supported partition filter restricting rows to the agreed region.",
+        "Create a Databricks-to-Databricks recipient identified by the partner's metastore ID even though the partner has none.",
+        "Ensure history sharing and the necessary CDF capabilities/eligibility are enabled for the shared object.",
+        "Grant MODIFY on the shared table to allow the partner to mark rows as processed in the provider's table.",
+        "Share the entire schema without filters because a recipient activation token always applies row-level access controls."
+      ],
+      "answer": "AC",
+      "explanation": "Los controles del proveedor delimitan el objeto y la historia compartidos; las limitaciones dependen del protocolo y las features de la tabla. El destinatario externo se aprovisiona conforme al mecanismo OpenSharing.",
+      "whyWrong": [
+        "",
+        "Ese tipo de destinatario no representa a un consumidor externo sin metastore Databricks.",
+        "",
+        "Los objetos compartidos se consumen en modo lectura; el socio no escribe en la tabla del proveedor.",
+        "Un enlace de activación no aplica por sí mismo el filtro de partición solicitado."
+      ],
+      "source": "https://docs.databricks.com/aws/en/opensharing/create-share",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-062",
+      "objective": "01.07",
+      "domain": "01",
+      "title": "Tombstones in out-of-order CDC",
+      "stem": "A custom Delta MERGE consumer applies hard deletes and accepts change events in batches that can arrive out of order. An account is deleted at source version 54; later, a delayed UPDATE event from version 52 reaches an empty target row. Which TWO protections avoid resurrecting obsolete account state?",
+      "code": "",
+      "options": [
+        "Keep a durable per-key version/tombstone record so a missing target row still has a last-applied source sequence.",
+        "Apply a version comparison or ordered CDC mechanism to reject events older than each key's last accepted version.",
+        "Insert every event whose key is not currently in the target, regardless of its operation or source version.",
+        "Drop the source version field because arrival order is always the same as commit order.",
+        "Use `WHEN NOT MATCHED BY SOURCE THEN DELETE` on each partial CDC batch."
+      ],
+      "answer": "AB",
+      "explanation": "La condición de versión frente a la fila presente no basta tras un borrado físico: necesita tombstone/version persistida o semántica AUTO CDC adecuada que recuerde la secuencia.",
+      "whyWrong": [
+        "",
+        "",
+        "Un DELETE físico dejaría la clave ausente y permitiría reinsertar versiones anteriores.",
+        "El enunciado afirma expresamente que los eventos pueden llegar fuera de orden.",
+        "Eliminarías entidades que no aparecen en un microbatch pero permanecen vigentes en el origen."
+      ],
+      "source": "https://docs.databricks.com/aws/en/ldp/cdc",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-063",
+      "objective": "02.03",
+      "domain": "02",
+      "title": "SQL Server CDC connector prerequisites",
+      "stem": "A team wants a managed initial snapshot and continuing CDC from Microsoft SQL Server to Databricks, preserving UPDATE and DELETE events. They are currently checking source and destination prerequisites. Which TWO items must be investigated for the SQL Server Lakeflow Connect approach?",
+      "code": "",
+      "options": [
+        "Whether CDC has been enabled on the source database and relevant tables with required SQL Server privileges.",
+        "Whether a Unity Catalog connection and supported network access/gateway configuration are available in Databricks.",
+        "Whether PostgreSQL `wal_level=logical` has been enabled on the SQL Server primary.",
+        "Whether all SQL Server tables can be copied once and then connected to Auto Loader as if they were a cloudFiles directory.",
+        "Whether the destination can omit Unity Catalog and still use all managed Lakeflow Connect governance resources."
+      ],
+      "answer": "AB",
+      "explanation": "La integración requiere habilitar y autorizar captura de cambios en SQL Server y configurar la conexión gestionada y conectividad apropiadas en Databricks.",
+      "whyWrong": [
+        "",
+        "",
+        "wal_level es una configuración de PostgreSQL, no de SQL Server.",
+        "Copiar datos una vez no crea seguimiento de cambios de SQL Server.",
+        "La integración gestionada tiene requisitos de conexión y gobierno que deben verificarse."
+      ],
+      "source": "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server/",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-064",
+      "objective": "02.01",
+      "domain": "02",
+      "title": "Preserve unexpected JSON without modifying Bronze schema",
+      "stem": "A telemetry pipeline must accept newly added JSON fields without stopping for schema evolution and must retain the extra values for later investigation. Bronze's declared typed columns must remain stable for downstream consumers. Which TWO configuration choices implement this contract?",
+      "code": "(spark.readStream.format(\"cloudFiles\")\n .option(\"cloudFiles.format\",\"json\")\n .option(\"cloudFiles.schemaEvolutionMode\",\"rescue\")\n .option(\"rescuedDataColumn\",\"_rescued_data\")\n .load(input_dir))",
+      "options": [
+        "Choose `cloudFiles.schemaEvolutionMode = rescue` for the Auto Loader input.",
+        "Include and persist the rescued-data column in Bronze to retain unmodeled source fields.",
+        "Use `addNewColumns` and require that the stream never restarts due to schema changes.",
+        "Use `failOnNewColumns` and expect the new field to be silently captured in normal columns.",
+        "Drop any raw object containing an unfamiliar JSON property without logging it."
+      ],
+      "answer": "AB",
+      "explanation": "El modo rescue conserva el esquema tipado y expone valores inesperados en la columna de rescate, evitando una ampliación automática de columnas.",
+      "whyWrong": [
+        "",
+        "",
+        "addNewColumns puede detener el stream para ampliar el esquema.",
+        "failOnNewColumns fuerza un error ante campos nuevos.",
+        "Se perderían precisamente los campos que se deben investigar."
+      ],
+      "source": "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
+      "difficulty": "hard",
+      "type": "multi",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-065",
+      "objective": "05.05",
+      "domain": "05",
+      "title": "AQE changes join type after filtering",
+      "stem": "Spark's optimizer initially planned a sort-merge join between a very large fact and a dimension estimated at 140 MB. During execution a selective filter reduces the dimension to a few megabytes, and the final adaptive plan displays BroadcastHashJoin. What inference is supported?",
+      "code": "",
+      "options": [
+        "AQE used runtime information to choose a broadcast join for the now-small dimension; earlier exchange work may already have occurred.",
+        "AQE guarantees that every shuffle previously executed during the query is retroactively canceled.",
+        "The fact table must have been fully collected on the driver to enable broadcast.",
+        "The join automatically changes Spark's configured broadcast threshold for all later queries."
+      ],
+      "answer": "A",
+      "explanation": "AQE puede basarse en tamaño efectivo postfiltro para cambiar un join, sin garantizar que todo el trabajo anterior desaparezca.",
+      "whyWrong": [
+        "",
+        "El cambio de plan adaptativo puede ocurrir después de que ya haya habido intercambios.",
+        "El broadcast típico transmite el lado pequeño a ejecutores, no recopila todos los hechos.",
+        "La decisión de runtime no reescribe necesariamente parámetros globales de futuras consultas."
+      ],
+      "source": "https://docs.databricks.com/aws/en/optimizations/aqe",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-066",
+      "objective": "01.11",
+      "domain": "01",
+      "title": "Default DataFrame equality and row order",
+      "stem": "A unit test builds an expected DataFrame with the same rows as the actual result but in a different partition order. No ORDER BY is part of the business contract. Which PySpark test invocation matches the intended assertion?",
+      "code": "from pyspark.testing import assertDataFrameEqual\nassertDataFrameEqual(actual, expected)",
+      "options": [
+        "`assertDataFrameEqual(actual, expected)` using the default row-order behavior.",
+        "`assertDataFrameEqual(actual, expected, checkRowOrder=True)` so partition ordering is ignored.",
+        "`assertSchemaEqual(actual.schema, expected.schema)` because equal schemas imply equal row content.",
+        "`assertDataFrameEqual(actual, expected, ignoreRowOrder=True)` because that is the required parameter name."
+      ],
+      "answer": "A",
+      "explanation": "PySpark compara los datos sin exigir el mismo orden por defecto en assertDataFrameEqual; checkRowOrder=True sería la opción estricta.",
+      "whyWrong": [
+        "",
+        "True hace que el orden sea una condición de la comparación, no que se ignore.",
+        "Dos DataFrames pueden tener idéntico esquema pero valores distintos.",
+        "El parámetro documentado para este comportamiento es checkRowOrder."
+      ],
+      "source": "https://spark.apache.org/docs/latest/api/python/reference/pyspark.testing/api/pyspark.testing.assertDataFrameEqual.html",
+      "difficulty": "hard",
+      "type": "code",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-067",
+      "objective": "09.02",
+      "domain": "09",
+      "title": "Refresh latency without idle compute",
+      "stem": "A company receives a complete batch of inventory corrections at 03:00, 09:00, 15:00 and 21:00. A SQL dashboard must show preaggregated inventory summaries no later than 20 minutes after each arrival. Running compute continuously would be expensive. Which design best aligns refresh work with arrivals?",
+      "code": "",
+      "options": [
+        "Use a materialized summary refreshed by an arrival-triggered Job and size the execution to finish within the freshness objective.",
+        "Keep a continuous pipeline running all day, because it guarantees zero idle compute cost.",
+        "Schedule full refresh once per day at midnight, before the next four source updates.",
+        "Build a temporary view in the notebook session of the reporting user for every arrival."
+      ],
+      "answer": "A",
+      "explanation": "Una ejecución triggered termina tras procesar la entrada y evita mantener el pipeline activo durante intervalos largos; el SLA exige medir su duración.",
+      "whyWrong": [
+        "",
+        "Los recursos continuamente activos no garantizan coste de cómputo cero entre datos.",
+        "Un refresco diario no satisface la frescura tras cada lote del día.",
+        "No ofrece un resultado materializado persistente ni actualización gestionada."
+      ],
+      "source": "https://docs.databricks.com/aws/en/ldp/materialized-views",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-068",
+      "objective": "08.04",
+      "domain": "08",
+      "title": "Git folder sync after pull-request merge",
+      "stem": "A team merges a pull request into main in the GitHub remote repository. A Databricks Git folder pinned to main must update automatically afterward, but no operator should click Pull in the workspace. Which implementation actually synchronizes its Git folder?",
+      "code": "",
+      "options": [
+        "Trigger an external CI job on main merges and call the supported Repos/Git folders API to update the folder to main.",
+        "Enable a built-in global five-minute auto-sync checkbox for all Git folders and assume it updates forever.",
+        "Run `%sh git pull` from any unrelated serverless notebook and expect workspace Git folders to synchronize.",
+        "Run `databricks bundle validate` and expect it to change the workspace Git folder's HEAD."
+      ],
+      "answer": "A",
+      "explanation": "El evento GitHub Actions puede invocar la operación de actualización de la carpeta Git; el merge en remoto no modifica por sí solo el checkout del workspace.",
+      "whyWrong": [
+        "",
+        "No debe suponerse un auto-pull periódico en todas las carpetas sin configuración de CI.",
+        "No es la API de actualización soportada para carpetas Git administradas.",
+        "Validate comprueba bundle YAML, no actualiza la rama de una Git folder."
+      ],
+      "source": "https://docs.databricks.com/aws/en/repos/git-operations-with-repos",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-069",
+      "objective": "02.04",
+      "domain": "02",
+      "title": "Consume updates and deletes from current SCD Type 1 target",
+      "stem": "An SCD Type 1 target table contains current customer state; AUTO CDC applies updates and physical deletes. A downstream index needs a stream of those modifications without reconstructing the original source history. Which data source is appropriate when the target and runtime support it?",
+      "code": "",
+      "options": [
+        "Read the target's Delta Change Data Feed and use change types to handle update and delete events.",
+        "Read the table with an append-only streaming query and assume MERGE commits appear as ordinary inserts.",
+        "Use a VIEW of the latest target snapshot every minute, claiming it is an event log of all deletes.",
+        "Enable Delta CDF on the output index rather than the source table being monitored."
+      ],
+      "answer": "A",
+      "explanation": "CDF proporciona metadatos de cambio como _change_type y versiones de commit, permitiendo procesar eventos incrementales del objetivo adecuado.",
+      "whyWrong": [
+        "",
+        "Las actualizaciones y borrados no equivalen a eventos append-only de la tabla.",
+        "Un snapshot no incluye necesariamente eventos de borrado completos.",
+        "El feed del destino no expone automáticamente cambios de otra tabla."
+      ],
+      "source": "https://docs.databricks.com/aws/en/delta/delta-change-data-feed",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    },
+    {
+      "id": "AV-070",
+      "objective": "05.06",
+      "domain": "05",
+      "title": "Incremental OPTIMIZE with Liquid Clustering",
+      "stem": "A 900 GB table already uses Liquid Clustering. Every day it receives new append-only files; its operators issue ordinary OPTIMIZE after the load. What is the correct expectation when most historical files are already appropriately clustered?",
+      "code": "",
+      "options": [
+        "OPTIMIZE generally works on files needing clustering/compaction rather than rewriting the entire table every time.",
+        "OPTIMIZE always rewrites every historical file, even when it is already clustered.",
+        "OPTIMIZE must include the clustering column list again in a mandatory ZORDER clause.",
+        "OPTIMIZE is never allowed on a table with Liquid Clustering."
+      ],
+      "answer": "A",
+      "explanation": "Con liquid clustering, OPTIMIZE suele ser incremental y actúa sobre archivos que lo requieren; operaciones FULL específicas tienen un alcance distinto.",
+      "whyWrong": [
+        "",
+        "Una reescritura completa universal no describe el mantenimiento incremental habitual.",
+        "Liquid clustering usa metadatos de claves y no se combina con ZORDER.",
+        "OPTIMIZE es el mecanismo habitual de mantenimiento de clustering."
+      ],
+      "source": "https://docs.databricks.com/aws/en/delta/clustering",
+      "difficulty": "hard",
+      "type": "scenario",
+      "origin": "pregunta original de práctica basada en documentación pública; calibración de dificultad a partir de material privado aportado"
+    }
+  ]
+}
