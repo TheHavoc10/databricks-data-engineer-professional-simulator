@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI: comprueba que las 172 preguntas del simulador son estructuralmente válidas."""
+"""CI: comprueba que las 197 preguntas del simulador son estructuralmente válidas."""
 from __future__ import annotations
 from collections import Counter
 import json
@@ -8,10 +8,11 @@ from pathlib import Path
 root = Path(__file__).resolve().parent
 bases = [(root / "original" / f"{n:02}.json", "original") for n in range(1, 10)]
 bases += [(root / "advanced" / f"{n:02}.json", "advanced") for n in range(1, 4)]
+bases += [(root / "advanced" / f"{n:02}.json", "refuerzo") for n in range(4, 6)]
 bases += [(root / "pdf-aportado.json", "pdf")]
 all_q = []
 seen = set()
-expected = {"original": 60, "advanced": 45, "pdf": 67}
+expected = {"original": 60, "advanced": 45, "refuerzo": 25, "pdf": 67}
 actual = Counter()
 for source, category in bases:
     data = json.loads(source.read_text(encoding="utf-8"))
@@ -42,9 +43,9 @@ for source, category in bases:
                     assert len(item) > 18, (key, "incomplete distractor rationale")
         actual[category] += 1
         all_q.append(q)
-assert len(all_q) == 172, len(all_q)
+assert len(all_q) == 197, len(all_q)
 assert actual == Counter(expected), (actual, expected)
-assert sum(len(q["answer"]) > 1 for q in all_q) == 29, "Multi-select count"
+assert sum(len(q["answer"]) > 1 for q in all_q) == 34, "Multi-select count"
 assert len({q["objective"] for q in all_q}) >= 45
 pdf = [q for q in all_q if q["id"].startswith("PDF-")]
 assert len(pdf) == 67
