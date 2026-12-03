@@ -26,13 +26,13 @@ function menu(){
  '<div class="oq-pdf-note oq-warning-box"><strong>Nota de fiabilidad</strong><p>«Preguntas de examen» reúne literalmente las 67 preguntas aprovechables del primer PDF y las 70 del segundo. Las respuestas propuestas pueden tener errores; las dudosas muestran advertencias. El segundo PDF presenta un error de maquetación en su pregunta 67. El primer PDF carecía de las preguntas completas 9, 19 y 64. No se ha verificado su publicación oficial por Databricks.</p></div>'+
  '<div class="oq-setup-grid"><section class="panel oq-setup-card"><div class="oq-mode-icon">◈</div><h2>Modo estudio</h2><p>Escoge banco y bloque. Corrige de inmediato, consulta la explicación y enlaza con la Academia.</p>'+selectBanks("study-bank")+
  '<label>Bloque<select id="study-domain"><option value="all">Todos los bloques</option>'+Object.entries(DOMAINS).map(([k,v])=>'<option value="'+k+'">'+k+' · '+esc(v)+'</option>').join("")+'</select></label><button class="button primary" data-v3="study">Empezar estudio →</button></section>'+
- '<section class="panel oq-setup-card"><div class="oq-mode-icon">⏱</div><h2>Modo examen</h2><p>El modo combinado utiliza 60 preguntas/120 min. Cada banco individual utiliza hasta 60 preguntas y un tiempo proporcional de dos minutos por pregunta.</p>'+selectBanks("exam-bank")+
- '<div class="oq-timer-explainer">No se revelan las soluciones hasta finalizar. Las respuestas múltiples exigen acertar las dos opciones.</div><button class="button primary" data-v3="exam">Iniciar examen →</button></section></div>'+
+ '<section class="panel oq-setup-card"><div class="oq-mode-icon">⏱</div><h2>Modo examen</h2><p>Selecciona los dos PDF juntos, uno por separado o el banco combinado. Puedes hacer 60 preguntas o todas las del banco elegido.</p>'+selectBanks("exam-bank")+
+ '<label>Extensión<select id="exam-size"><option value="60">Hasta 60 preguntas · 2 min/pregunta</option><option value="all">Todas las preguntas del banco seleccionado</option></select></label><div class="oq-timer-explainer">Tiempo: 2 minutos por pregunta. Soluciones ocultas hasta finalizar. Las preguntas múltiples requieren acertar todas las opciones correctas.</div><button class="button primary" data-v3="exam">Iniciar examen →</button></section></div>'+
  '<div class="oq-archive-link"><b>Archivo comunitario anterior</b><p>Los 196 ítems de 2025 permanecen en una sección independiente.</p><a class="button ghost" href="#/archive">Abrir archivo histórico →</a></div>'+
  '<section class="panel oq-history"><h3>Últimos simulacros</h3>'+(st.history.length?st.history.slice(-7).reverse().map(v=>'<div class="oq-history-row"><span>'+esc((v.date||"").slice(0,10))+' · '+esc((BANKS[v.bank]||"Anterior")+(v.previousVersion?" · versión previa":""))+'</span><strong>'+v.correct+'/'+v.total+'</strong><span>'+v.percent+'% · '+v.minutes+' min</span></div>').join(""):'<p class="muted">Aún no hay simulacros finalizados.</p>')+'</section>';
 }
-function start(mode,source,domain){
- let pp=pool(source).filter(q=>mode==="exam"||domain==="all"||q.domain===domain),set=mode==="exam"?(source==="all"?sample(pp,60):shuf(pp).slice(0,60)):shuf(pp);
+function start(mode,source,domain,size="60"){
+ let pp=pool(source).filter(q=>mode==="exam"||domain==="all"||q.domain===domain),limit=size==="all"?pp.length:60,set=mode==="exam"?(source==="all"&&limit===60?sample(pp,60):shuf(pp).slice(0,limit)):shuf(pp);
  if(!set.length)return;
  st.session={mode,source,domain,ids:set.map(q=>q.id),index:0,answers:{},checked:{},flags:{},start:Date.now(),deadline:mode==="exam"?Date.now()+set.length*120000:null,finished:false,review:false};
  lastClick=null;save();render();
@@ -81,7 +81,7 @@ function choose(letter){let s=st.session,q=current();if(s.finished||s.checked[q.
 function check(){let s=st.session,q=current(),a=s.answers[q.id];if(s.mode!=="study"||s.checked[q.id]||!a||a.length!==q.answer.length)return;s.checked[q.id]=true;st.progress[q.id]={correct:valid(q,a),seen:new Date().toISOString()};save();render()}
 function action(e){let b=e.target.closest("[data-v3]");if(!b)return;let op=b.dataset.v3,s=st.session;
  if(op==="study"){let src=root.querySelector("#study-bank")?.value||"all",domain=root.querySelector("#study-domain")?.value||"all";return start("study",src,domain)}
- if(op==="exam"){let src=root.querySelector("#exam-bank")?.value||"all";return start("exam",src,"all")}
+ if(op==="exam"){let src=root.querySelector("#exam-bank")?.value||"all",size=root.querySelector("#exam-size")?.value||"60";return start("exam",src,"all",size)}
  if(!s)return;
  if(op==="pick")return choose(b.dataset.letter);
  if(op==="check")return check();
