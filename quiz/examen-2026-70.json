@@ -21,7 +21,12 @@
       ],
       "answer": "A",
       "explanation": "Antes de evaluarse, la alerta descrita permanece en UNKNOWN. La primera evaluación ejecuta la consulta y compara el resultado con el umbral: si el recuento es mayor que 100, pasa a TRIGGERED; si es 100 o menos, pasa a OK. No necesita dos evaluaciones consecutivas ni una ejecución manual. El enunciado corresponde al comportamiento de las alertas clásicas; la documentación actual distingue ese modelo de las alertas más recientes.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "La alerta clásica no exige dos evaluaciones consecutivas; basta la primera que incumpla el umbral.",
+        "La evaluación programada también resuelve UNKNOWN, sin ejecutar manualmente la consulta guardada.",
+        "El estado previo a la primera evaluación es UNKNOWN, no TRIGGERED."
+      ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "difficulty": "hard",
       "type": "scenario",
@@ -29,7 +34,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-002",
@@ -47,7 +53,12 @@
       ],
       "answer": "B",
       "explanation": "La marca de agua es 12:40 menos 15 minutos, es decir, 12:25. El evento de las 12:28 pertenece a la ventana [12:20, 12:30), cuyo estado todavía puede actualizarse. En modo append no se emite su resultado definitivo hasta que la marca de agua supere el final de esa ventana. El evento de las 12:10 pertenece a [12:10, 12:20), ya cerrada respecto a 12:25, y se descarta. El intervalo de disparo de dos minutos determina cuándo se procesa, no el límite de retraso admisible.",
-      "whyWrong": [],
+      "whyWrong": [
+        "La ventana que termina a las 12:30 aún no está cerrada por el watermark de las 12:25.",
+        "",
+        "El watermark se calcula con el tiempo de evento observado, no con el intervalo del trigger; además invierte los resultados.",
+        "12:10 queda fuera de la tolerancia de 15 minutos respecto a 12:40 y pertenece a una ventana ya cerrada."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -55,7 +66,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-003",
@@ -73,7 +85,12 @@
       ],
       "answer": "D",
       "explanation": "WHERE filtra las filas de entrada antes de la agregación; en ese punto el alias agregado total_spend aún no está disponible. Por eso la consulta falla. Para filtrar clientes según su gasto total debe usarse GROUP BY customer_id HAVING SUM(amount) > 500, o HAVING total_spend > 500. SUM sí puede aparecer en una consulta que también utilice WHERE, siempre que WHERE filtre columnas de entrada y no el resultado agregado.",
-      "whyWrong": [],
+      "whyWrong": [
+        "WHERE no puede resolver el alias del agregado calculado posteriormente en SELECT.",
+        "SUM puede convivir con WHERE si este filtra las filas de entrada; HAVING solo es necesario para filtrar los grupos.",
+        "La consulta no reinterpreta automáticamente total_spend como amount: produce un error de resolución.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -81,7 +98,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-004",
@@ -99,7 +117,12 @@
       ],
       "answer": "A",
       "explanation": "El decorador @udf crea una función utilizable desde la API de DataFrames, pero no registra automáticamente un nombre resoluble desde SQL. spark.udf.register asocia el nombre SQL parse_address a la UDF de la sesión, sin crear una función persistente en Unity Catalog. Crear una función en el catálogo incumple la restricción del enunciado. Convertirla a Pandas UDF o trasladar su definición a otro notebook tampoco registra por sí solo el nombre SQL que falta.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Crear una función UC persistente contraviene la restricción de mantenerla en la sesión.",
+        "Cambiar el tipo de UDF no registra el nombre parse_address para SQL.",
+        "Importar la definición Python no crea por sí mismo el registro SQL de sesión."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -107,7 +130,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-005",
@@ -125,7 +149,12 @@
       ],
       "answer": "B",
       "explanation": "La caché de disco conserva en los SSD locales los datos leídos desde almacenamiento remoto. Las consultas posteriores sobre esos mismos archivos pueden reutilizar la copia local, reduciendo transferencias y latencia sin alterar la tabla ni las consultas. Particionar o aplicar ZORDER cambia la organización física de los datos y no responde a la restricción planteada. Aumentar el intervalo de checkpoints del log no es una técnica de caché y puede incrementar el trabajo necesario para reconstruir el estado de la tabla.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Particionar modifica el layout de almacenamiento, que debe permanecer inalterado según la pregunta.",
+        "",
+        "ZORDER también exige reorganizar los archivos; no reutiliza lecturas sin cambiar la tabla.",
+        "El intervalo de checkpoints del log no controla la caché de datos y puede aumentar el trabajo de reconstrucción."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -133,7 +162,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-006",
@@ -152,7 +182,13 @@
       ],
       "answer": "BE",
       "explanation": "Lakeflow Jobs permite asociar destinatarios distintos a eventos de éxito y de error mediante su configuración de notificaciones. Una notificación Failure dirigida al equipo de guardia y otra Success dirigida al equipo de informes satisfacen los dos requisitos sin programar código. max_retries controla los reintentos, pero no crea una notificación ni sus destinatarios. Un notebook que envía correos o un webhook externo exigirían precisamente la lógica personalizada que el enunciado excluye.",
-      "whyWrong": [],
+      "whyWrong": [
+        "El notebook que envía el correo requiere código personalizado, prohibido en el escenario.",
+        "",
+        "max_retries controla reintentos, no crea una alerta de fallo ni define destinatarios.",
+        "Un event hook y webhook externo requieren integración adicional y no satisfacen la configuración nativa solicitada.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "difficulty": "hard",
       "type": "multi",
@@ -160,7 +196,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-007",
@@ -178,7 +215,12 @@
       ],
       "answer": "D",
       "explanation": "La función se crea como objeto persistente de Unity Catalog, no como una UDF temporal de una sesión. Los espacios de trabajo conectados al mismo metastore pueden acceder a ella si el catálogo está disponible y el usuario dispone de los permisos adecuados. Como USE CATALOG, USE SCHEMA y SELECT ya están concedidos, falta únicamente EXECUTE sobre la función. CREATE FUNCTION permite crear funciones y no es necesario para ejecutar una existente. El cuerpo Python sigue ejecutándose y devuelve los teléfonos enmascarados.",
-      "whyWrong": [],
+      "whyWrong": [
+        "La ejecución entre workspaces no sustituye automáticamente el cuerpo Python por NULL.",
+        "La UDF registrada con CREATE FUNCTION en UC es persistente en el metastore, no local al notebook.",
+        "CREATE FUNCTION permite crear funciones; para invocar una existente se usa EXECUTE junto a los permisos padres.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -186,7 +228,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-008",
@@ -205,7 +248,13 @@
       ],
       "answer": "AC",
       "explanation": "La condición source.version > target.version impide aplicar un evento antiguo sobre una fila que conserva una versión más reciente. La condición op_type <> 'D' en la inserción evita que un evento de borrado sin coincidencia se convierta en una fila nueva. Cambiar solo el orden de cláusulas no resuelve el control de versiones; borrar todo lo ausente de un lote CDC tampoco es correcto. Matiz: estas opciones no impiden por sí solas que una actualización antigua reinserte una clave ya eliminada físicamente; ese caso general exige conservar tombstones o utilizar una solución CDC con control de secuencia. Matiz: A y C son las opciones previstas. La protección frente a cualquier actualización tardía posterior a un borrado físico requiere conservar información de la versión eliminada; el enunciado simplifica ese caso.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Cambiar el orden de cláusulas no compara versiones y permite que un evento antiguo sobrescriba uno reciente.",
+        "",
+        "Un DELETE posterior separado no conserva por sí mismo el orden transaccional ni el control de versiones.",
+        "En un lote CDC, la ausencia de una clave no significa que deba borrarse del destino."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "multi",
@@ -215,7 +264,8 @@
       "reviewWarnings": [
         "A+C no impiden toda reinserción antigua posterior a un DELETE físico; se necesitan tombstones o control de versión persistente."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-009",
@@ -233,7 +283,12 @@
       ],
       "answer": "C",
       "explanation": "Los borrados deben observarse en la tabla de origen, por lo que Change Data Feed se habilita y se lee en user_bronze. Sus eventos identifican las eliminaciones y AUTO CDC puede aplicarlas a user_silver mediante apply_as_deletes, junto con las claves y la secuencia necesarias. Activar CDF solo en el destino no revela cambios del origen. VACUUM elimina archivos obsoletos y no transmite eventos de borrado. Un indicador de borrado lógico no sustituye al registro de eliminaciones físicas si ese indicador no existe en la fuente.",
-      "whyWrong": [],
+      "whyWrong": [
+        "VACUUM elimina archivos obsoletos, no transmite los cambios de negocio al destino.",
+        "Sin CDF ni una fuente real de eventos de borrado, filtrar _soft_deleted no detecta los DELETE físicos de Bronze.",
+        "",
+        "El CDF de Silver registra cambios de Silver, no los borrados que todavía no se han propagado desde Bronze."
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -241,7 +296,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-010",
@@ -259,7 +315,12 @@
       ],
       "answer": "B",
       "explanation": "El modo development aplica ajustes predeterminados que facilitan trabajar sin interferir con producción: añade al nombre de los recursos un prefijo con dev y el nombre corto del usuario, y pausa las programaciones y los disparadores de los trabajos. Al no existir overrides, nightly_etl se despliega con ese prefijo y con su cron pausado. El bloque include en la raíz es válido. No hace falta declarar explícitamente trigger_pause_status: PAUSED para obtener el comportamiento predeterminado de desarrollo.",
-      "whyWrong": [],
+      "whyWrong": [
+        "include es válido en la raíz y puede referenciar YAML de recursos compartidos entre targets.",
+        "",
+        "Development aplica presets distintos de production, incluido el prefijo y la pausa de schedules.",
+        "Development pausa las programaciones por defecto, salvo configuración que modifique ese preset."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -267,7 +328,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-011",
@@ -285,7 +347,12 @@
       ],
       "answer": "B",
       "explanation": "Databricks guarda la salida estándar y los errores de los scripts de inicialización en registros específicos de init_scripts. Si existe entrega de logs, estos aparecen bajo <cluster-log-path>/<cluster-id>/init_scripts y una subcarpeta por contenedor. Sin entrega configurada se escriben localmente en /databricks/init_scripts. Los eventos del clúster muestran el inicio o fin del script, pero el detalle del comando que falló está en sus archivos stdout y stderr, no en el Spark event log ni en los logs de ejecutores.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Spark eventlog registra la ejecución Spark, no el stdout/stderr específico de scripts previos al arranque.",
+        "",
+        "Los logs de ejecutores no son la ubicación documentada para los init scripts.",
+        "driver stderr no sustituye a los registros específicos de init_scripts y puede no contener el fallo de otros contenedores."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -293,7 +360,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-012",
@@ -311,7 +379,12 @@
       ],
       "answer": "B",
       "explanation": "Para consultar una tabla de Unity Catalog se necesitan tres permisos complementarios: USE CATALOG en el catálogo, USE SCHEMA en el esquema y SELECT en la tabla. El principal de servicio ya dispone del primero y del tercero, por lo que falta USE SCHEMA sobre analytics.sales. No es necesario convertirlo en administrador del metastore ni conceder SELECT a todo el catálogo. READ VOLUME permite leer archivos de un volumen y no sustituye los privilegios de acceso a tablas.",
-      "whyWrong": [],
+      "whyWrong": [
+        "No se necesitan permisos administrativos del metastore para consultar una tabla concedida.",
+        "",
+        "READ VOLUME autoriza acceso a archivos de un volumen, no el uso de un esquema.",
+        "SELECT sobre una tabla es suficiente para la operación de lectura si también existen los permisos de navegación."
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -319,7 +392,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-013",
@@ -337,7 +411,12 @@
       ],
       "answer": "D",
       "explanation": "Repair run vuelve a ejecutar las tareas que no tuvieron éxito y las dependientes que corresponda dentro de la ejecución fallida. El diálogo Repair job run permite introducir parámetros que sustituyen los de esa reparación sin modificar la definición permanente de la tarea. Reparar sin añadir el parámetro repetiría el error. Run now inicia una ejecución nueva, mientras que editar la tarea guardaría el cambio y contradiría la condición de usarlo únicamente en esta repetición.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Sin cambiar el parámetro faltante se volvería a producir el error de configuración.",
+        "Run now inicia una ejecución nueva y no conserva automáticamente el trabajo ya completado.",
+        "Editar los parámetros en la definición guarda el cambio de forma permanente, contra lo exigido.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -345,7 +424,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-014",
@@ -363,15 +443,21 @@
       ],
       "answer": "C",
       "explanation": "El filtro de Silver mantiene un flujo de inserciones y no convierte la fuente en una tabla con actualizaciones. Lakeflow admite esta agregación: cuando una consulta no puede ejecutarse en append y es el único flujo que escribe en su tabla, el pipeline utiliza complete mode. El estado del recuento incorpora los nuevos registros y cada microbatch publica el resultado completo. Gold sigue siendo una streaming table, no una vista materializada.",
-      "whyWrong": [],
-      "source": "https://docs.databricks.com/aws/en/structured-streaming/",
+      "whyWrong": [
+        "El filtro de Silver no introduce updates ni deletes sobre su fuente append-only.",
+        "Lakeflow puede seleccionar complete mode manteniendo Gold como streaming table, sin convertirla en una materialized view.",
+        "",
+        "Aunque append no admite este agregado ilimitado, Lakeflow utiliza complete si ese flujo es el único escritor de su tabla."
+      ],
+      "source": "https://docs.databricks.com/aws/en/ldp/concepts/flows",
       "difficulty": "hard",
       "type": "scenario",
       "origin": "Segundo PDF aportado por el usuario",
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-015",
@@ -389,7 +475,12 @@
       ],
       "answer": "C",
       "explanation": "El problema es el momento de la compactación: el mantenimiento automático no garantiza ejecutarse antes de ese informe concreto. Un OPTIMIZE al finalizar la ingesta permite organizar y compactar los nuevos archivos antes de la consulta sensible a latencia, manteniendo el mantenimiento automático entre ejecuciones. Debe completarse antes de iniciar el informe y dimensionarse para el plazo disponible. La frecuencia predictiva no se controla con la propiedad propuesta en B. Retirar Liquid Clustering tampoco proporciona la garantía de sincronización descrita en D.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Desactivar Predictive Optimization pierde el mantenimiento automático entre cargas sin ser necesario para el SLA.",
+        "No existe el ajuste de ventana predictiva propuesto que garantice ejecutar OPTIMIZE en ese hueco de diez minutos.",
+        "",
+        "Eliminar liquid clustering no garantiza compactación síncrona previa al informe y renuncia al layout existente."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -397,7 +488,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-016",
@@ -416,7 +508,13 @@
       ],
       "answer": "AD",
       "explanation": "Los deletion vectors registran qué filas deben excluirse sin reescribir inmediatamente cada archivo Parquet afectado, reduciendo el trabajo de escrituras pequeñas y frecuentes. La contrapartida es que las lecturas deben aplicar esas marcas para reconstruir el estado visible, lo que añade coste. OPTIMIZE puede materializar esos cambios cuando reescribe archivos candidatos; REORG TABLE ... APPLY (PURGE) sirve para forzar la reescritura de todos los archivos con borrados pendientes. VACUUM elimina archivos obsoletos, pero no reescribe por sí mismo los Parquet activos.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "VACUUM retira archivos obsoletos, no reescribe los Parquet activos para materializar deletion vectors.",
+        "Los deletion vectors precisamente permiten aplazar esa reescritura al mantenimiento posterior.",
+        "",
+        "Aplicar marcas de borrado añade trabajo durante el escaneo y no garantiza que deban abrirse menos archivos."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "multi",
@@ -424,7 +522,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-017",
@@ -442,7 +541,12 @@
       ],
       "answer": "D",
       "explanation": "Sin deletion vectors, DELETE crea una nueva versión de la tabla sin la fila, pero los archivos antiguos pueden conservarla para versiones históricas. VACUUM es la operación que elimina físicamente los archivos ya no necesarios; cambiar una propiedad y consultar, FSCK u OPTIMIZE no equivale a ese borrado. D es la opción correcta. Su retención de cero horas requiere condiciones controladas: ausencia de operaciones o lectores que necesiten archivos antiguos y compatibilidad con las reglas de retención del runtime. Eliminar estos archivos no acredita por sí solo el borrado de copias externas o backups. Matiz: D identifica la operación correcta. RETAIN 0 HOURS no debe adoptarse como configuración habitual; las reglas de retención dependen del runtime y del tipo de tabla.",
-      "whyWrong": [],
+      "whyWrong": [
+        "FSCK repara referencias a archivos ausentes, no elimina las versiones antiguas de una fila por cumplimiento.",
+        "Cambiar la retención y lanzar un SELECT no ejecuta la limpieza física de archivos.",
+        "OPTIMIZE puede crear archivos compactados, pero no elimina por sí mismo los archivos antiguos retenidos.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -452,7 +556,8 @@
       "reviewWarnings": [
         "VACUUM RETAIN 0 HOURS puede ser peligroso en sistemas con lectores concurrentes y retención: no es una configuración segura por defecto."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-018",
@@ -470,7 +575,12 @@
       ],
       "answer": "C",
       "explanation": "FAIL UPDATE convierte el incumplimiento de la expectativa en un error: el flujo afectado no completa correctamente su actualización y debe revisarse antes de reprocesarlo. Ya no se limita a descartar registros ni a emitir avisos. Tampoco garantiza trasladar primero los tres registros a cuarentena y confirmar los válidos. El alcance real importa: en un pipeline triggered, otros flujos paralelos independientes pueden continuar; la expectativa que falla detiene su flujo y no implica una transacción global que revierta todo el pipeline.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Ese resultado corresponde a DROP ROW; con FAIL UPDATE el flujo infractor falla.",
+        "WARN deja pasar los datos inválidos, mientras que FAIL UPDATE impide completar su actualización.",
+        "",
+        "No hay garantía de traslado automático a cuarentena ni de commit parcial de válidos antes de fallar."
+      ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
       "difficulty": "hard",
       "type": "scenario",
@@ -478,7 +588,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-019",
@@ -496,7 +607,12 @@
       ],
       "answer": "A",
       "explanation": "explode produce una fila por elemento del array. Un array vacío no contiene elementos y un array NULL tampoco produce filas, por lo que ambos casos desaparecen del resultado. Esto no es un error de nulabilidad: la función admite columnas de arrays que contienen NULL. Conviene distinguir un array NULL de un array con un elemento NULL, que sí genera una fila cuyo tag es NULL. Para conservar también las filas con arrays vacíos o NULL, se usaría explode_outer.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "explode admite arrays nullable; la ausencia de elementos no provoca un error de análisis.",
+        "Conservar NULL y arrays vacíos con un valor generado NULL es el comportamiento de explode_outer.",
+        "explode produce cero filas para ambos casos, no solo para el array NULL."
+      ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
       "difficulty": "hard",
       "type": "scenario",
@@ -504,7 +620,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-020",
@@ -522,7 +639,12 @@
       ],
       "answer": "A",
       "explanation": "AQE utiliza estadísticas de ejecución para revisar el plan: tras el filtro, la dimensión ocupa unos 6 MB y puede convertirse en el lado difundido de un broadcast hash join. No necesita elevar permanentemente el umbral, y el operador observado descarta la alternativa de shuffle hash join. La opción A expresa la causa correcta, pero simplifica el ahorro: AQE puede descubrir el tamaño después de haber ejecutado intercambios shuffle. Matiz: A es la mejor respuesta; su afirmación de omitir el shuffle no es universal. AQE puede cambiar de estrategia cuando ya se han realizado intercambios. Se conservan los umbrales de Spark indicados por el enunciado; Databricks también dispone de un umbral adaptativo específico.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "AQE usa estadísticas de ejecución y no eleva permanentemente el umbral de broadcast para futuras consultas.",
+        "Shuffle hash join no es BroadcastHashJoin y sigue necesitando distribución de datos según el plan.",
+        "Coalescer particiones no explica por sí solo el cambio de estrategia; importa el tamaño efectivo del lado difundido."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -532,7 +654,8 @@
       "reviewWarnings": [
         "AQE puede modificar el join cuando ya se ha ejecutado parte del shuffle; no garantiza evitar todo intercambio anterior."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-021",
@@ -550,7 +673,12 @@
       ],
       "answer": "D",
       "explanation": "La cuarentena debe leer raw_events, donde todavía existen los registros inválidos, y seleccionar únicamente los que incumplen la condición. Así se crean dos ramas desde el mismo origen: clean_events conserva los válidos y quarantine_events guarda los rechazados para investigarlos. Leer clean_events no recuperaría las filas que ya se descartaron. expect_or_drop no ofrece el parámetro quarantine_target propuesto, y expect_or_fail provoca un fallo de actualización; no escribe automáticamente los registros en una ubicación de cuarentena.",
-      "whyWrong": [],
+      "whyWrong": [
+        "clean_events ya ha descartado los registros inválidos, por lo que leerlo no permite recuperarlos.",
+        "expect_or_drop no incluye un parámetro quarantine_target que redirija automáticamente las filas.",
+        "expect_or_fail provoca un error del flujo, no una escritura automática en una cuarentena.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
       "difficulty": "hard",
       "type": "scenario",
@@ -558,7 +686,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-022",
@@ -577,7 +706,13 @@
       ],
       "answer": "AC",
       "explanation": "system.billing.usage permite identificar el consumo facturable aunque falten registros de configuración. Partir de esa tabla y hacer un LEFT JOIN conserva esos clusters; elegir la configuración más reciente evita multiplicar el consumo por versiones históricas. Para estimar el tiempo de actividad, node_timeline aporta intervalos por nodo: seleccionar driver = true evita contar simultáneamente cada worker como tiempo adicional del cluster. Los intervalos de facturación no equivalen necesariamente al tiempo exacto de ejecución. La ausencia de auto-termination es una señal a investigar, no una prueba de gasto elevado; warehouse_events describe SQL warehouses.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "No tener auto-termination no demuestra que un cluster sea el más caro; hay que medir consumo.",
+        "",
+        "Sumar intervalos de facturación puede duplicar tramos o incluir intervalos no equivalentes al tiempo activo del driver.",
+        "warehouse_events registra SQL warehouses, no el inventario ni la facturación de all-purpose compute."
+      ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "difficulty": "hard",
       "type": "multi",
@@ -585,7 +720,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-023",
@@ -603,7 +739,12 @@
       ],
       "answer": "C",
       "explanation": "El wheel debe estar en una ubicación compatible con serverless. Un volumen de Unity Catalog ofrece una ruta absoluta /Volumes/... que puede utilizarse para instalar la biblioteca; la identidad que ejecuta el notebook necesita acceso al volumen. Añadir /dbfs/ no convierte el antiguo FileStore en una ubicación compatible. Los archivos del workspace también pueden utilizarse mediante rutas /Workspace/..., pero la URI workspace: propuesta no es la sintaxis indicada. Serverless no limita la instalación de bibliotecas exclusivamente a URLs HTTP.",
-      "whyWrong": [],
+      "whyWrong": [
+        "El montaje /dbfs/ no convierte FileStore en una ruta compatible con serverless.",
+        "Los archivos del workspace se referencian mediante rutas admitidas, como /Workspace/..., no esa URI workspace:.",
+        "",
+        "Serverless admite rutas de volúmenes UC y otras ubicaciones compatibles, no solo HTTP."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -611,7 +752,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-024",
@@ -629,7 +771,12 @@
       ],
       "answer": "A",
       "explanation": "pandas ejecuta ese procesamiento en una sola máquina: los datos y las estructuras intermedias se concentran en la memoria del driver. Por eso los workers permanecen casi inactivos y añadir más no distribuye automáticamente el código. Un driver con más memoria puede aliviar el fallo, pero la solución escalable consiste en leer y transformar con Spark o con pandas API on Spark, manteniendo el procesamiento distribuido y evitando recoger después los 200 GB en pandas. Photon no acelera operaciones pandas locales, y cambiar a serverless no garantiza resolver ese patrón de memoria.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Cambiar a serverless no distribuye automáticamente una operación pandas local ni garantiza memoria de driver suficiente.",
+        "Añadir workers no mueve pd.read_json ni las transformaciones pandas fuera del driver.",
+        "Photon optimiza operadores compatibles de Databricks, no las operaciones pandas locales."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -637,7 +784,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-025",
@@ -656,7 +804,13 @@
       ],
       "answer": "BE",
       "explanation": "Una vista materializada almacena el resultado de la agregación y puede actualizarse durante las ejecuciones programadas del pipeline. Así, el dashboard consulta los resúmenes ya calculados. Para consultarlos, los analistas necesitan SELECT sobre el conjunto agregado publicado y USE CATALOG y USE SCHEMA en sus contenedores. Dar acceso únicamente a la tabla de hechos no concede acceso a la vista. Una vista ordinaria ejecuta su consulta al leerla; CREATE STREAMING TABLE no es la opción adecuada para esta agregación por lotes.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Los permisos de la tabla de hechos no conceden por sí solos acceso al dataset agregado publicado.",
+        "",
+        "Una streaming table no es la elección natural para mantener este resumen por lotes de una fact table.",
+        "Una vista ordinaria define la consulta, pero no almacena los agregados precalculados solicitados.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/metric-views/",
       "difficulty": "hard",
       "type": "multi",
@@ -664,7 +818,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-026",
@@ -683,7 +838,13 @@
       ],
       "answer": "AD",
       "explanation": "Exchange representa el intercambio de datos entre particiones, por lo que su elevado coste identifica el shuffle como cuello de botella. La gran diferencia entre tareas de la misma etapa es indicio de skew: algunas procesan mucha más carga que otras. El derrame a disco muestra falta de memoria de ejecución durante la agregación, normalmente en los ejecutores. No demuestra un fallo de data skipping, ni que el driver esté recopilando los resultados, ni que se haya elegido un broadcast join.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "El spill del agregado indica presión de memoria, no prueba que el scan no haya aplicado data skipping.",
+        "El spill de operadores distribuidos suele ocurrir en ejecutores; aumentar memoria del driver no aborda ese síntoma.",
+        "",
+        "Exchange indica redistribución, pero no permite afirmar que sea un broadcast ni que el driver sea el cuello."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "multi",
@@ -691,7 +852,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-027",
@@ -709,7 +871,12 @@
       ],
       "answer": "D",
       "explanation": "La configuración reúne CDC habilitado en la base y las tablas, conectividad de red, una conexión de Unity Catalog y los recursos de gobierno y cómputo necesarios para el gateway. wal_level=logical corresponde a PostgreSQL, no a SQL Server. Un secret scope no sustituye al objeto de conexión exigido por Lakeflow Connect. Además, el enunciado especifica que se utiliza la instancia primaria; cambiarla por una réplica no satisface esa configuración. La política debe permitir el cómputo que ejecuta el gateway.",
-      "whyWrong": [],
+      "whyWrong": [
+        "El enunciado exige conectar a la instancia primaria; cambiar a réplica no cumple la configuración.",
+        "wal_level=logical es un parámetro PostgreSQL, no una configuración CDC de SQL Server.",
+        "El secret scope no sustituye al objeto connection de Unity Catalog necesario para el conector.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -717,7 +884,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-028",
@@ -735,7 +903,12 @@
       ],
       "answer": "D",
       "explanation": "La referencia dinámica documentada para el elemento actual de una tarea For each es {{input}}. En una lista de cadenas, cada ejecución recibe directamente una cadena, como orders. Si los elementos fueran objetos, se utilizaría {{input.<campo>}}. La referencia a tasks.get_tables.values.table_list proporciona la colección completa al bucle; no existe una variable i implícita con esa sintaxis. {{foreach.item}} y {{loop.current_value}} tampoco son referencias admitidas por Lakeflow Jobs.",
-      "whyWrong": [],
+      "whyWrong": [
+        "loop.current_value no es una referencia dinámica documentada de For each.",
+        "foreach.item tampoco es la sintaxis de Lakeflow Jobs para la iteración actual.",
+        "La referencia a table_list devuelve la lista completa y no existe ese índice i implícito.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -743,7 +916,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-029",
@@ -761,7 +935,12 @@
       ],
       "answer": "D",
       "explanation": "El modo triggered procesa los datos disponibles y termina. Activar la actualización de la vista materializada cuando llega cada lote evita mantener cómputo activo entre llegadas y evita las ejecuciones innecesarias cada treinta minutos. La vista conserva las agregaciones para las consultas. Debe dimensionarse la ejecución para finalizar dentro de los treinta minutos exigidos. El modo continuous mantiene procesamiento activo y no elimina por sí solo el coste de inactividad; esa afirmación hace incorrecta la opción A.",
-      "whyWrong": [],
+      "whyWrong": [
+        "El modo continuo no elimina automáticamente el coste de cómputo entre llegadas de datos.",
+        "Mantener una streaming table continuamente activa resulta innecesario para lotes cada cuatro horas y no garantiza el SLA.",
+        "Programar cada 30 minutos introduce ejecuciones sin datos y el tiempo de espera más ejecución podría superar el límite.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/metric-views/",
       "difficulty": "hard",
       "type": "scenario",
@@ -769,7 +948,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-030",
@@ -787,7 +967,12 @@
       ],
       "answer": "A",
       "explanation": "CLUSTER BY (session_id, event_timestamp) activa liquid clustering y especifica exactamente las dos claves solicitadas. CLUSTER BY AUTO delega la selección de claves en Databricks y no garantiza esas columnas concretas. PARTITIONED BY define particionado tradicional, que es una organización diferente. Establecer una propiedad de característica no sustituye a la cláusula que configura las claves de clustering. Los puntos suspensivos de las opciones representan las demás columnas del esquema y proceden del enunciado.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "AUTO selecciona las claves según el workload y no asegura exactamente session_id y event_timestamp.",
+        "Una propiedad de feature no declara las claves específicas de liquid clustering.",
+        "PARTITIONED BY configura particiones físicas tradicionales, no liquid clustering."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -795,7 +980,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-031",
@@ -813,7 +999,12 @@
       ],
       "answer": "B",
       "explanation": "cloudFiles.schemaLocation conserva el esquema inferido y su evolución en el subdirectorio _schemas. Puede apuntar al mismo directorio duradero utilizado por checkpointLocation, pero ambas opciones deben configurarse para sus funciones respectivas. El checkpoint registra el progreso del stream y evita volver a procesar archivos tras reiniciar. Un esquema explícito no elimina la necesidad del checkpoint; el modo rescue tampoco convierte la columna de rescate en un almacén persistente del esquema. Configurar únicamente checkpointLocation no establece automáticamente schemaLocation.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Un esquema explícito no elimina la necesidad de checkpointLocation para recuperar el progreso.",
+        "",
+        "rescue captura campos inesperados, no sustituye al almacenamiento persistente del esquema.",
+        "checkpointLocation conserva offsets y estado, pero no configura automáticamente cloudFiles.schemaLocation."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -821,7 +1012,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-032",
@@ -839,7 +1031,12 @@
       ],
       "answer": "D",
       "explanation": "Una máscara de columna aplica una función al consultar la tabla y puede decidir, según la pertenencia a grupos, si devuelve el valor original o uno enmascarado. ALTER TABLE ... ALTER COLUMN ... SET MASK vincula esa función a la columna sin reescribir los archivos Delta. Un filtro de filas elimina registros completos, en lugar de ocultar solamente el número de tarjeta. UPDATE modificaría los datos almacenados. Conceder o retirar acceso no produce el valor enmascarado solicitado.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Restringir acceso a la columna no devuelve un valor enmascarado a quienes no pertenecen al grupo.",
+        "UPDATE modifica los datos físicos y exige otra copia de los valores originales.",
+        "Un row filter elimina filas enteras en vez de enmascarar solo la tarjeta.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -847,7 +1044,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-033",
@@ -865,7 +1063,12 @@
       ],
       "answer": "B",
       "explanation": "variant_explode recibe payload:tags, es decir, el array de etiquetas, y genera una fila por elemento. La correlación LATERAL mantiene la relación con cada fila de bronze.events. La columna value devuelta por la función es VARIANT, pero ::STRING la convierte directamente; también se convierte user_id a BIGINT. Para el ejemplo se obtienen (123, web), (123, mobile) y (123, api). No se descompone todo el objeto payload ni se conserva el array como una sola cadena.",
-      "whyWrong": [],
+      "whyWrong": [
+        "La función se aplica a payload:tags, no a las claves de todo el objeto payload.",
+        "",
+        "El resultado value de VARIANT puede convertirse a STRING directamente en el SELECT.",
+        "variant_explode genera una fila por elemento, no una cadena con el array completo."
+      ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
       "difficulty": "hard",
       "type": "scenario",
@@ -873,7 +1076,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-034",
@@ -891,7 +1095,12 @@
       ],
       "answer": "D",
       "explanation": "Registrar la UDF no ejecuta todas las ramas posibles de la función ni comprueba sus valores futuros. La conversión al tipo de salida ocurre cuando se procesan las filas; en el comportamiento descrito, un entero puede convertirse en una cadena sin error y alterar el significado de agregaciones posteriores. D es la explicación que encaja con ese caso. No debe generalizarse a cualquier UDF: las reglas de coerción dependen de los tipos, la serialización y el runtime; otras incompatibilidades pueden producir NULL o errores.",
-      "whyWrong": [],
+      "whyWrong": [
+        "La definición del tipo no inspecciona todas las posibles salidas de la función en planificación.",
+        "El registro no ejecuta la UDF sobre las filas; la conversión sucede durante el procesamiento.",
+        "No todas las discrepancias generan una excepción estricta; depende del tipo, runtime y serialización.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -899,7 +1108,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-035",
@@ -917,7 +1127,12 @@
       ],
       "answer": "B",
       "explanation": "Los bundles permiten describir jobs y otros recursos en YAML, versionarlos y desplegar la misma solución con targets específicos para desarrollo, staging y producción. Esto encaja con revisión mediante pull requests y automatización CI/CD. databricks bundle deploy aplica la configuración del target seleccionado y mantiene la identidad de los recursos desplegados. Los comandos de creación aislados y la clonación manual no ofrecen ese flujo declarativo completo, y las opciones A y D exigen precisamente los scripts o pasos manuales que se quieren evitar.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Los scripts curl añaden mantenimiento de llamadas API y no ofrecen el ciclo de despliegue declarativo solicitado.",
+        "",
+        "jobs create es una creación aislada, y ejecutar manualmente tras cada merge no automatiza promoción ni actualizaciones.",
+        "Clonar y exportar/importar desde UI introduce el trabajo manual que quieren eliminar."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -925,7 +1140,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-036",
@@ -944,7 +1160,13 @@
       ],
       "answer": "AE",
       "explanation": "La metric view centraliza la definición de Total Revenue para que diferentes consumidores reutilicen la misma lógica de negocio. Como objeto de Unity Catalog, tiene permisos propios administrables mediante GRANT y REVOKE, dentro de la jerarquía del catálogo y esquema. Una metric view no implica materialización automática: precomputar resultados requiere configuración adicional. Puede consultarse mediante SQL y no queda limitada a dashboards. Tampoco basta sustituir una cláusula de su definición YAML para convertirla en una vista materializada SQL ordinaria.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Una metric view no materializa ni cachea automáticamente todos sus resultados por defecto.",
+        "Los objetos de métricas también pueden consumirse desde SQL compatible en notebooks; no están limitados a dashboards.",
+        "Las definiciones de medidas y dimensiones YAML no se convierten directamente en una materialized view cambiando solo la cláusula.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/metric-views/",
       "difficulty": "hard",
       "type": "multi",
@@ -952,7 +1174,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-037",
@@ -970,7 +1193,12 @@
       ],
       "answer": "D",
       "explanation": "Change Data Feed expone los cambios de una tabla Delta junto con _change_type, lo que permite consumir actualizaciones y borrados de forma incremental. Está admitido para destinos AUTO CDC publicados en Unity Catalog con runtimes compatibles. Tampoco es necesario regresar al origen con retención limitada.",
-      "whyWrong": [],
+      "whyWrong": [
+        "ignoreChanges no proporciona eventos de borrado fieles; puede reprocesar filas y no propagar deletes.",
+        "Volver a la fuente con retención limitada no es necesario si el destino SCD1 compatible expone CDF.",
+        "El destino AUTO CDC puede exponer cambios con CDF en versiones compatibles, sin convertirlo en append-only.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -978,7 +1206,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-038",
@@ -996,7 +1225,12 @@
       ],
       "answer": "B",
       "explanation": "La reparación incluye las tareas fallidas u omitidas y sus dependientes. Cuando T2 termina correctamente, T3 puede ejecutarse porque su dependencia ha tenido éxito. Una vez que T3 también finaliza bien, T4 satisface At least one succeeded y se ejecuta. Las condiciones se evalúan con el estado actualizado; no quedan bloqueadas por el resultado de la ejecución original. T1, que ya tuvo éxito, no necesita repetirse. En la cadena descrita se presupone que las tareas reparadas posteriores completan correctamente.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Run if vuelve a evaluarse en la reparación; no se congela la condición de T4 en el primer intento.",
+        "",
+        "T3 también queda habilitada al repararse correctamente T2 y forma parte de la cadena requerida.",
+        "Repair puede incluir tareas pendientes dependientes de las reparadas, no se limita al fallo explícito."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1004,7 +1238,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-039",
@@ -1022,7 +1257,12 @@
       ],
       "answer": "B",
       "explanation": "La sintaxis ALTER TABLE ... ALTER COLUMN ssn SET TAGS ('pii' = 'true') aplica la etiqueta a esa columna concreta. Los nombres y valores de etiquetas se expresan como cadenas dentro de paréntesis. La opción A etiqueta la tabla con una clave denominada ssn.pii, lo que no equivale a etiquetar la columna. C usa MODIFY COLUMN, que no es la sintaxis mostrada para esta operación en Databricks; D omite la estructura requerida para SET TAGS.",
-      "whyWrong": [],
+      "whyWrong": [
+        "SET TAGS a nivel tabla crea una etiqueta ssn.pii en la tabla, no una etiqueta pii en la columna.",
+        "",
+        "MODIFY COLUMN no es la sintaxis indicada para establecer tags de columna.",
+        "Faltan los paréntesis y la forma de pares clave-valor documentada en SET TAGS."
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/tags",
       "difficulty": "hard",
       "type": "scenario",
@@ -1030,7 +1270,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-040",
@@ -1048,7 +1289,12 @@
       ],
       "answer": "B",
       "explanation": "El modo rescue mantiene fijo el esquema y registra los campos inesperados en _rescued_data, de modo que no se pierde su contenido ni se provoca un fallo por la aparición de columnas nuevas. La tabla de destino debe conservar esa columna de rescate desde su definición. addNewColumns evoluciona el esquema y puede detener el stream para reiniciarlo, contrario a los requisitos. failOnNewColumns produce un error deliberado. Las propiedades de optimización física no controlan la evolución del esquema de Auto Loader.",
-      "whyWrong": [],
+      "whyWrong": [
+        "addNewColumns modifica el esquema y puede requerir reinicio; autoOptimize gestiona archivos, no garantiza esquema fijo.",
+        "",
+        "La combinación con autoMerge propaga nuevas columnas y contradice el requisito de no cambiar el esquema.",
+        "failOnNewColumns interrumpe el proceso y exige intervención manual, en lugar de rescatar los valores."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1056,7 +1302,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-041",
@@ -1074,7 +1321,12 @@
       ],
       "answer": "C",
       "explanation": "La validez sintáctica del JSON no garantiza que sus campos sean compatibles con a INT y b INT. Un valor de otro tipo puede incumplir el esquema rígido y acabar en badRecordsPath, según la configuración expresamente descrita. La cantidad de archivos no explica esa incompatibilidad, y el enunciado descarta JSON multilínea. cloudFiles.quarantineMode no es la opción de rescate documentada. El matiz práctico es que, al habilitar rescuedDataColumn, las discrepancias de tipos se rescatan y ya no se consideran registros malos para badRecordsPath.",
-      "whyWrong": [],
+      "whyWrong": [
+        "El número de archivos en badRecordsPath es una consecuencia posible, no explica el incumplimiento del esquema.",
+        "cloudFiles.quarantineMode no es una opción documentada de Auto Loader para este caso.",
+        "",
+        "El escenario descarta un cambio a JSON multilínea; un JSON válido puede incumplir los tipos esperados."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1082,7 +1334,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-042",
@@ -1100,7 +1353,12 @@
       ],
       "answer": "A",
       "explanation": "CREATE CONNECTION crea el objeto gobernado por Unity Catalog que contiene la configuración de acceso al sistema remoto. Para PostgreSQL se proporcionan host, port, user y password; secret() evita incluir las credenciales literales en la sentencia. Después se crea un catálogo externo que utiliza esa conexión. Las credenciales de almacenamiento y las ubicaciones externas de B y C sirven para almacenamiento de objetos, no para la conexión federada solicitada. D invierte el orden: el catálogo necesita una conexión ya existente.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Una external location apunta a archivos exportados en almacenamiento, no consulta PostgreSQL en vivo.",
+        "Una storage credential gestiona acceso a almacenamiento cloud y no sustituye a CREATE CONNECTION para una base relacional.",
+        "El foreign catalog depende de una conexión existente y no aprovisiona sus credenciales automáticamente."
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1110,7 +1368,8 @@
       "reviewWarnings": [
         "La sintaxis específica de secretos en CREATE CONNECTION depende de la versión y permisos del entorno."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-043",
@@ -1128,7 +1387,12 @@
       ],
       "answer": "C",
       "explanation": "Los pipelines de Lakeflow infieren las dependencias entre tablas y planifican su ejecución como un DAG. El cómputo serverless añade gestión automática de infraestructura y escalado para adaptar recursos a la carga, reduciendo el trabajo de dimensionamiento. A atribuye a Structured Streaming sobre job clusters una orquestación declarativa que no proporciona por sí sola. AQE optimiza planes de consulta; no reemplaza el escalado ni la administración de clústeres. D contradice la administración serverless al exigir políticas clásicas para fijar cantidades de workers.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Structured Streaming clásico no proporciona por sí solo la planificación declarativa de múltiples tablas dependientes.",
+        "AQE adapta planes físicos de consultas, no es un sistema de escalado de workers y orquestación DAG.",
+        "",
+        "Serverless abstrae la administración de clusters; no exige definir políticas de número de workers como las propuestas."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1136,7 +1400,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-044",
@@ -1154,7 +1419,12 @@
       ],
       "answer": "B",
       "explanation": "El hash determinista del correo conserva la igualdad necesaria para los joins si todos los sistemas usan la misma transformación. Agrupar fechas de nacimiento en intervalos de edad elimina la fecha exacta y reduce su capacidad identificadora. A y D destruyen la clave de unión; C mantiene un hash de un dominio pequeño de fechas, que puede enumerarse. B es la mejor opción ofrecida. No debe interpretarse como garantía general de anonimato: SHA-256 sin secreto permite comprobar correos candidatos, y los intervalos requieren un diseño adecuado.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Convertir el email a NULL impide unir registros de forma consistente.",
+        "",
+        "Hashear una fecha exacta de nacimiento no elimina el riesgo de enumerar su reducido dominio.",
+        "Un token literal común destruye la distinción entre clientes y hashear las fechas sigue siendo reversible por diccionario."
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1162,7 +1432,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-045",
@@ -1180,7 +1451,12 @@
       ],
       "answer": "A",
       "explanation": "La lectura streaming directa de una tabla Delta espera nuevos registros añadidos. Por defecto, al encontrar una versión que modifica o elimina filas existentes, como los MERGE descritos, el stream falla. La lectura inicial puede funcionar porque procesa el estado de partida antes de alcanzar esas operaciones posteriores. Unity Catalog y las tablas Delta sí admiten lecturas streaming, y Lakeflow administra el estado de ejecución. Para propagar actualizaciones y borrados se puede consumir CDF; skipChangeCommits evita el error omitiendo esos cambios, pero no los propaga.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Lakeflow administra checkpoints de sus flujos; su ausencia explícita no explica los commits no append.",
+        "Una tabla Delta registrada en UC puede ser origen de una lectura streaming.",
+        "spark.readStream.table admite tablas Delta; no está restringido a Auto Loader ni a streaming tables."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1188,7 +1464,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-046",
@@ -1206,7 +1483,12 @@
       ],
       "answer": "B",
       "explanation": "La lectura JSON predeterminada espera un registro completo por línea. Si el documento es un único array repartido entre varias líneas, esos fragmentos pueden interpretarse como registros corruptos. multiLine=true permite que el lector analice el documento completo; los objetos del array superior se convierten en filas y sus propiedades en columnas. No mantiene la lectura independiente por línea ni transforma el array en una cadena llamada value. Tampoco hay motivo para una AnalysisException con el documento válido que describe el enunciado.",
-      "whyWrong": [],
+      "whyWrong": [
+        "multiLine=true procesa el documento completo, no infiere cada línea fragmentada como registro separado.",
+        "",
+        "Un array JSON válido de objetos es compatible con el lector configurado para multilínea.",
+        "La lectura JSON interpreta la estructura del array; no devuelve toda la cadena en una columna value como un lector de texto."
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1214,7 +1496,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-047",
@@ -1232,7 +1515,12 @@
       ],
       "answer": "C",
       "explanation": "La API de Repos permite actualizar una carpeta Git al último commit de la rama indicada. Un workflow de GitHub Actions, activado al integrarse cambios en main, puede invocar PATCH /api/2.0/repos/{repo_id} con branch=\"main\" y automatizar esa sincronización. La documentación propone precisamente CI/CD externo para este caso. A y B describen controles que no proporcionan ese mecanismo. Un job programado puede usar la API o el SDK como alternativa, pero el %sh git pull de D no es la operación soportada para sincronizar carpetas Git administradas.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Git folders no dispone de ese control de deploy automático por merge en su configuración.",
+        "No debe asumirse un auto-sync periódico de cinco minutos en la interfaz.",
+        "",
+        "Un %sh git pull ejecutado en compute no equivale al API de sincronización de una carpeta Git administrada ni responde directamente al merge."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1240,7 +1528,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-048",
@@ -1258,7 +1547,12 @@
       ],
       "answer": "A",
       "explanation": "Repair run reanuda la ejecución original volviendo a ejecutar las tareas fallidas y sus dependencias pendientes. Por tanto, repite la tarea 3 y permite que se ejecuten las tareas 4 y 5, conservando el trabajo completado por las tareas 1 y 2. La reparación queda registrada dentro del historial de la ejecución original. B y C reprocesarían innecesariamente tareas correctas; D rompe la recuperación coordinada del grafo. Cada tarea reparada empieza desde el principio, por lo que su lógica debe gestionar adecuadamente cualquier escritura parcial.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Un run completo repetiría tareas 1 y 2 y crearía otra ejecución innecesaria.",
+        "Repair conserva el historial de la ejecución original y no obliga a reejecutar desde la primera tarea.",
+        "Ejecutar tareas aisladas pierde la reparación coordinada de dependencias y no conserva el mismo run."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1266,7 +1560,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-049",
@@ -1284,7 +1579,12 @@
       ],
       "answer": "C",
       "explanation": "El helper del SDK centraliza la espera y el sondeo de una operación larga, admite un timeout y reconoce los estados de finalización previstos. Después se debe distinguir el resultado real de la ejecución: llegar a un estado terminal no significa haber terminado correctamente. A y B solo esperan TERMINATED y no cubren correctamente otras situaciones terminales; B además alerta incluso ante un éxito. Las tablas de sistema no sustituyen a la API de ejecución para este seguimiento. En una implementación completa también se capturan las excepciones del helper y los timeouts para emitir la alerta correspondiente. Matiz: La opción C es la mejor propuesta; en código real hay que manejar también las excepciones del helper, además de examinar result_state.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Esperar únicamente TERMINATED omite estados como SKIPPED y tratar NULL como fallo puede confundir resultados no establecidos.",
+        "La espera fija solo comprueba TERMINATED y dispara el webhook incluso si el run terminó con SUCCESS.",
+        "",
+        "Las system tables pueden tener latencia de publicación y no sustituyen al helper de espera de la API para este seguimiento inmediato."
+      ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1294,7 +1594,8 @@
       "reviewWarnings": [
         "El helper de espera requiere gestionar también timeouts y excepciones de API."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-050",
@@ -1312,7 +1613,12 @@
       ],
       "answer": "D",
       "explanation": "Particionar por order_id genera muchísimas particiones pequeñas y no se corresponde con los filtros habituales. Liquid clustering organiza los datos según order_date y region sin imponer esas fronteras de partición, facilitando la compactación y el descarte de archivos al consultar. La migración con carga, validación y cambio de consumidores ofrece una transición controlada. OPTIMIZE y ZORDER dentro de las particiones actuales no eliminan la fragmentación causada por order_id. Añadir region a esa partición también conserva el problema. Entre las opciones propuestas, D corrige tanto la distribución física como su adecuación a las consultas.",
-      "whyWrong": [],
+      "whyWrong": [
+        "ZORDER dentro de particiones por order_id mantiene la fragmentación de alta cardinalidad.",
+        "OPTIMIZE no elimina las fronteras de millones de particiones existentes.",
+        "Añadir region a order_id no elimina la clave de alta cardinalidad y puede multiplicar particiones.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1320,7 +1626,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-051",
@@ -1338,7 +1645,12 @@
       ],
       "answer": "D",
       "explanation": "Separar los calendarios en vistas materializadas mantiene su granularidad natural, sus entradas y su lógica de actualización independientes. La vista posterior puede relacionar las fechas con los intervalos fiscales y académicos y reflejar las últimas publicaciones. A fija versiones históricas y no garantiza la información más reciente; B mezcla las granularidades y obliga a expandir los bloques; C introduce escritores concurrentes sobre la misma tabla. Las vistas materializadas pueden refrescarse incrementalmente cuando la consulta y el entorno lo permiten. En producción se comprueba la elegibilidad y se utiliza serverless si se requiere ese comportamiento. Matiz: El refresco incremental depende de la consulta y de serverless; una vista materializada no garantiza por sí sola que nunca haya una recomputación completa.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Time travel fija snapshots anteriores y no garantiza que los consumidores vean la última publicación de cada calendario.",
+        "Expandir todos los calendarios a grano diario mezcla responsabilidades y aumenta filas y coste de refresco.",
+        "MERGE concurrente sobre una tabla compartida acopla publicaciones y no conserva naturalmente granos independientes.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/metric-views/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1346,7 +1658,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-052",
@@ -1364,7 +1677,12 @@
       ],
       "answer": "B",
       "explanation": "bundle generate exporta una definición del recurso, pero esa definición no queda necesariamente vinculada al objeto remoto original. bundle deployment bind asocia la clave del recurso del bundle con el identificador del job existente, de modo que el siguiente deploy lo actualiza. Sin esa asociación se crea un recurso nuevo. validate comprueba la configuración, existing_cluster_id identifica el cómputo y el nombre del job no constituye su identidad de despliegue. Ninguno sustituye al enlace explícito. También existe la opción --bind al generar el recurso.",
-      "whyWrong": [],
+      "whyWrong": [
+        "validate comprueba la configuración, pero no vincula la clave del recurso al ID remoto existente.",
+        "",
+        "existing_cluster_id identifica compute, no la identidad del job que se debe actualizar.",
+        "El nombre visible del job no constituye una asociación única de despliegue; se necesita bind por ID."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1372,7 +1690,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-053",
@@ -1390,7 +1709,12 @@
       ],
       "answer": "B",
       "explanation": "En SQL, comparar cualquier valor con NULL mediante = produce un resultado desconocido, no verdadero. WHERE conserva únicamente las filas cuya condición es verdadera; por eso c.region = NULL no selecciona las regiones nulas. IS NULL sí prueba explícitamente esa situación y, combinado con OR, incluye tanto EMEA como NULL. COALESCE a GLOBAL seguiría descartando esos registros al comparar con EMEA. La igualdad segura <=> en customer_id no corrige el filtro de region, y NULLIF tampoco convierte la condición de región nula en verdadera.",
-      "whyWrong": [],
+      "whyWrong": [
+        "COALESCE asigna GLOBAL a los NULL, que sigue sin coincidir con EMEA.",
+        "",
+        "<=> en el JOIN modifica la igualdad de customer_id, no arregla el filtro de región.",
+        "NULLIF no hace verdadero un predicado de igualdad con EMEA cuando region es NULL."
+      ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1398,7 +1722,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-054",
@@ -1416,7 +1741,12 @@
       ],
       "answer": "D",
       "explanation": "D reúne los tres requisitos: el filtro de partición limita el contenido compartido a EMEA; WITH HISTORY, junto con CDF ya habilitado, permite consumir los cambios; y el destinatario sin identificador de metastore utiliza el mecanismo de activación de open sharing. El permiso SELECT sobre el share completa el acceso. A comparte todas las regiones. B presupone una conexión Databricks a Databricks que el socio no tiene. C comparte el esquema completo y no aplica la restricción de partición requerida a la tabla.",
-      "whyWrong": [],
+      "whyWrong": [
+        "WITH HISTORY sin filtro comparte todas las regiones, incumpliendo la restricción EMEA.",
+        "Un destinatario con metastore ID presupone Databricks-to-Databricks y el socio no usa Databricks.",
+        "Compartir el esquema completo expone más objetos y no configura el filtro regional ni la historia de la tabla.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1424,7 +1754,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-055",
@@ -1442,7 +1773,12 @@
       ],
       "answer": "D",
       "explanation": "El event log guarda los contadores por regla dentro del array expectations de data_quality. failed_records cuenta incumplimientos de la regla, tanto si su acción es advertir como descartar; no representa exclusivamente filas eliminadas. dropped_records es un contador separado en el objeto padre y registra las filas descartadas por una o más expectativas. Para agregar se limita la consulta a la ejecución y se agrupa por dataset y nombre de expectativa. Las infracciones warn conservan los datos y no convierten por sí mismas la ejecución en un error. Una fila puede incumplir varias reglas, por lo que sumar fallos no da necesariamente filas distintas.",
-      "whyWrong": [],
+      "whyWrong": [
+        "failed_records también cuenta infracciones en modo WARN; no representa solo las filas descartadas.",
+        "expectations_summary no es el tipo de evento documentado para esos contadores; se usa flow_progress.",
+        "El estado del flujo no ofrece los contadores por expectation ni demuestra ausencia de filas descartadas.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1452,7 +1788,8 @@
       "reviewWarnings": [
         "El PDF coloca parte del contenido de la opción A antes de la etiqueta; se conserva el diseño original."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-056",
@@ -1470,7 +1807,12 @@
       ],
       "answer": "C",
       "explanation": "Así el consumidor procesa los cambios nuevos en lugar de comparar snapshots completos. MERGE aplica cambios ya identificados, pero no es el mecanismo que los descubre. Una marca last_updated en filas existentes no conserva por sí sola información sobre filas borradas. Leer únicamente la última partición también puede omitir modificaciones de datos antiguos. El consumidor debe mantener su progreso y respetar la retención del historial disponible.",
-      "whyWrong": [],
+      "whyWrong": [
+        "MERGE aplica cambios previamente identificados; no descubre por sí solo las filas modificadas.",
+        "last_updated solo puede seleccionar filas que siguen existiendo, no eventos de DELETE físico.",
+        "",
+        "Leer la última partición puede omitir cambios en filas de fechas anteriores."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1478,7 +1820,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-057",
@@ -1496,7 +1839,12 @@
       ],
       "answer": "C",
       "explanation": "assertDataFrameEqual utiliza checkRowOrder=False de forma predeterminada. Por tanto, la llamada con los dos DataFrames ya compara su contenido sin exigir la misma secuencia de filas. Esto encaja con Spark, donde el orden no está garantizado si no se aplica una ordenación explícita. B activa precisamente la comprobación que se quiere omitir. D propone ignoreRowOrder, que no es el parámetro de esta función. A confunde la igualdad del esquema con la de los datos: dos DataFrames pueden tener idénticas columnas y tipos y contener valores diferentes.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Comparar esquemas no valida igualdad de datos y se usa assertSchemaEqual para StructType.",
+        "checkRowOrder=True exige que las filas estén en la misma secuencia, justo lo contrario de lo solicitado.",
+        "",
+        "ignoreRowOrder no es el nombre del argumento admitido; se usa checkRowOrder."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1504,7 +1852,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-058",
@@ -1522,7 +1871,12 @@
       ],
       "answer": "D",
       "explanation": "La máscara se enlaza con la columna mediante ALTER TABLE ... ALTER COLUMN ... SET MASK, que hace evaluar la función al leer el dato. Para añadirla a una tabla existente se requiere ser propietario o disponer de MANAGE y SELECT; además, se necesita EXECUTE sobre la función y acceso al catálogo y esquema que la contienen. MODIFY por sí solo no autoriza esta modificación de seguridad, por lo que C es insuficiente. A y B inventan propiedades de tabla que no establecen una máscara de Unity Catalog y A, además, propone recrear la tabla innecesariamente.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Recrear la tabla no es necesario y una propiedad mask.card_number no aplica una máscara de columna.",
+        "TBLPROPERTIES arbitrarias no vinculan la función al control de acceso de la columna.",
+        "MODIFY permite modificar datos, pero no equivale a ser propietario o tener MANAGE y SELECT para configurar la máscara.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1532,7 +1886,8 @@
       "reviewWarnings": [
         "Es importante contrastar los permisos exactos para SET MASK en documentación UC actual."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-059",
@@ -1551,7 +1906,13 @@
       ],
       "answer": "BE",
       "explanation": "ALTER TABLE ... CLUSTER BY establece las claves de liquid clustering en una tabla existente no particionada. La configuración puede inspeccionarse mediante DESCRIBE TABLE EXTENDED o en clusteringColumns de DESCRIBE DETAIL. SHOW PARTITIONS enumera particiones estáticas y no sirve para comprobar clustering. CREATE TABLE no reemplaza automáticamente una tabla existente ni reescribe todos sus archivos, y la propiedad propuesta en D no es la sintaxis de activación. Registrar las claves y reorganizar físicamente los datos son operaciones distintas: OPTIMIZE es el comando que aplica la organización correspondiente.",
-      "whyWrong": [],
+      "whyWrong": [
+        "SHOW PARTITIONS enumera particiones tradicionales, no las claves de liquid clustering.",
+        "",
+        "CREATE TABLE sobre el nombre existente no es la operación de cambio de layout y no reclusteriza automáticamente todos los archivos.",
+        "Esa propiedad no sustituye a ALTER TABLE ... CLUSTER BY para registrar las claves.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "multi",
@@ -1559,7 +1920,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-060",
@@ -1577,7 +1939,12 @@
       ],
       "answer": "D",
       "explanation": "Con liquid clustering, OPTIMIZE trabaja de forma incremental sobre los archivos que necesitan organización, incluidos los nuevos datos incorporados. No vuelve a ordenar toda la tabla cada día y utiliza las claves registradas en sus metadatos, sin exigir que se repitan en cada comando. Así reduce el trabajo necesario después de cargas append-only. A supone una reescritura completa innecesaria y B describe incorrectamente la configuración. C confunde este mantenimiento con umbrales de otras optimizaciones: la característica relevante aquí es el procesamiento incremental de los archivos pendientes.",
-      "whyWrong": [],
+      "whyWrong": [
+        "OPTIMIZE normal sobre liquid clustering no reescribe toda la tabla cada vez si ya está correctamente organizada.",
+        "Las claves están registradas en la tabla y no es necesario indicarlas de nuevo en el comando.",
+        "No existe un requisito general de superar un volumen mínimo fijo de datos para poder ejecutar OPTIMIZE.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1585,7 +1952,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-061",
@@ -1603,7 +1971,12 @@
       ],
       "answer": "A",
       "explanation": "bundle run ejecuta un recurso ya desplegado identificado por su clave dentro del bundle. La opción -t staging selecciona el target staging definido en databricks.yml y aplica su contexto de workspace y configuración. Por tanto, A apunta a la pipeline correcta en el entorno requerido. Los otros comandos no corresponden a la sintaxis de ejecución de recursos de un bundle. No hace falta volver a desplegar porque el enunciado confirma que el despliegue ya terminó correctamente; lo que falta es ejecutar el recurso.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Falta bundle en el grupo del comando, que resuelve el recurso desplegado.",
+        "pipeline run --env no selecciona el target de un recurso bundle con esa sintaxis.",
+        "execute no es el subcomando de bundle destinado a ejecutar un recurso."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1611,7 +1984,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-062",
@@ -1629,7 +2003,12 @@
       ],
       "answer": "D",
       "explanation": "system.access.audit registra eventos de auditoría de los servicios de Databricks: identidad, acción, parámetros, origen y momento del acceso, entre otros campos. Sirve para investigar quién accedió a un recurso o modificó permisos, pero no es el registro detallado de la ejecución distribuida de Spark. Las tareas, etapas y operaciones de shuffle se investigan con la telemetría y los registros de Spark correspondientes. Activar auditoría verbose añade determinados eventos documentados, como comandos de notebooks, y no transforma la tabla en un registro de cada tarea física.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Serverless no transforma los eventos físicos de cada tarea Spark en auditoría de plataforma.",
+        "system.access.audit no contiene una fila por tarea de Spark ni sus métricas de shuffle.",
+        "No hay un modo verbose de auditoría que convierta la tabla en un Spark event log detallado.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/jobs/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1637,7 +2016,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-063",
@@ -1656,7 +2036,13 @@
       ],
       "answer": "BC",
       "explanation": "ai_query es una función integrada que invoca un endpoint de Model Serving y puede incorporarse a las transformaciones de una pipeline. En Python se utiliza como expresión de columna, por ejemplo con expr, dentro del DataFrame devuelto por la función decorada. En SQL puede aparecer directamente en SELECT sobre la lectura streaming que define la tabla. No es necesario registrar una UDF propia ni crear una vista temporal intermedia. A impone una restricción inexistente al contexto batch. El entorno de ejecución y el principal de la pipeline deben cumplir los requisitos y permisos de ai_query.",
-      "whyWrong": [],
+      "whyWrong": [
+        "ai_query puede utilizarse en streaming tables compatibles, no solo en materialized views.",
+        "",
+        "",
+        "ai_query es una función SQL integrada; expr permite invocarla en Python sin registrarla como UDF propia.",
+        "No hace falta materializar una vista temporal intermedia para llamar a ai_query directamente en el SELECT."
+      ],
       "source": "https://docs.databricks.com/aws/en/sql/language-manual/",
       "difficulty": "hard",
       "type": "multi",
@@ -1664,7 +2050,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-064",
@@ -1683,7 +2070,13 @@
       ],
       "answer": "AD",
       "explanation": "Los deletion vectors permiten registrar modificaciones y eliminaciones sin reescribir inmediatamente cada archivo Parquet afectado, lo que reduce el trabajo de MERGE. El liquid clustering por las claves de unión concentra los registros que deben encontrarse y facilita el descarte de archivos; para aprovechar dynamic file pruning en MERGE se utiliza Photon. INSERT OVERWRITE no conserva por sí solo la lógica de actualización y borrado del MERGE. Ordenar por columnas de baja cardinalidad o particionar por región no ataca las claves de búsqueda descritas y no garantiza una mejora.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "INSERT OVERWRITE no conserva automáticamente la semántica de MERGE incremental para actualizaciones y borrados.",
+        "ZORDER en columnas de baja cardinalidad ajenas a las claves de unión no aborda directamente la búsqueda de filas objetivo.",
+        "",
+        "Particionar por región no garantiza pruning por las claves de MERGE y puede no resolver la amplificación de escritura."
+      ],
       "source": "https://docs.databricks.com/aws/en/optimizations/",
       "difficulty": "hard",
       "type": "multi",
@@ -1691,7 +2084,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-065",
@@ -1709,7 +2103,12 @@
       ],
       "answer": "A",
       "explanation": "Para consultar una tabla se necesitan USE CATALOG en su catálogo, USE SCHEMA en su esquema y SELECT sobre la tabla. Conceder USE SCHEMA y SELECT en el catálogo permite que se hereden a sus objetos actuales y futuros. CREATE CATALOG solo permite crear catálogos y no otorga acceso a uno existente. B omite USE CATALOG; C añade MODIFY, que permitiría escrituras innecesarias; D ofrece descubrimiento de metadatos mediante BROWSE, pero no lectura de los datos. A satisface exactamente el acceso solicitado.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Falta USE CATALOG para acceder al catálogo enterprise_data existente.",
+        "MODIFY concede escritura, innecesaria para el acceso de solo lectura.",
+        "BROWSE permite descubrir metadatos pero no leer filas; falta SELECT."
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1717,7 +2116,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-066",
@@ -1735,7 +2135,12 @@
       ],
       "answer": "B",
       "explanation": "Una external location es un objeto del metastore que vincula una ruta de almacenamiento con una credencial; no es el padre de las tablas en la jerarquía catálogo → esquema → tabla. Por ello, sus permisos no se convierten en SELECT heredado sobre esas tablas. Para cubrir todas las tablas actuales y futuras del esquema se concede SELECT en el esquema, junto con USE SCHEMA y USE CATALOG. A y C atribuyen una herencia inexistente; D inventa la necesidad de conceder una credencial de almacenamiento diferente para cada tabla.",
-      "whyWrong": [],
+      "whyWrong": [
+        "External locations son securables del metastore, no descendientes de un catálogo.",
+        "",
+        "La herencia del esquema afecta a objetos subordinados, no a la external location que respalda archivos.",
+        "Una external location referencia una storage credential, pero no exige un grant de credencial individual por cada tabla para consultar vía UC."
+      ],
       "source": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/tags",
       "difficulty": "hard",
       "type": "scenario",
@@ -1743,7 +2148,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-067",
@@ -1761,7 +2167,12 @@
       ],
       "answer": "C",
       "explanation": "Repair run vuelve a ejecutar las tareas fallidas u omitidas seleccionadas y sus dependencias necesarias dentro del registro de la ejecución original. A, B y C ya terminaron correctamente y conservan ese resultado; no se convierten en tareas omitidas ni se ejecutan otra vez. D utiliza el notebook corregido y E puede ejecutarse cuando su dependencia termina correctamente. La reparación conserva el historial de intentos y no introduce una revalidación automática de los datos producidos por las tareas exitosas.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Las tareas A, B y C conservan Succeeded, no pasan a Skipped ni se reinicia toda la ejecución; la opción contiene además texto descolocado.",
+        "Esta alternativa es un fragmento de la anterior por un defecto del PDF, no una respuesta autónoma. Reiniciar y reemplazar el historial no describe Repair.",
+        "",
+        "Repair no realiza una revalidación automática por drift de los resultados previos para decidir si ejecuta las tareas fallidas."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1771,7 +2182,8 @@
       "reviewWarnings": [
         "El PDF contiene un error visible de maquetación: la opción B es la continuación de una frase de A, no una alternativa completa."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-068",
@@ -1789,7 +2201,12 @@
       ],
       "answer": "D",
       "explanation": "Una vez creado el catálogo receptor, el acceso a sus tablas se administra con los permisos habituales de Unity Catalog: SELECT, USE CATALOG y USE SCHEMA. Los datos compartidos son de solo lectura y el CDF se consulta directamente con table_changes(), sin una copia local. MODIFY no está permitido en esas tablas y el permiso sobre SHARE se concede al destinatario por el proveedor, no al grupo analista del receptor. Para que la lectura del historial funcione, el proveedor debe compartir la tabla con historial además de tener CDF habilitado. Matiz: D es la opción correcta. El enunciado presupone que el proveedor también comparte el historial (WITH HISTORY); habilitar CDF únicamente en la tabla de origen no basta para exponerlo al receptor.",
-      "whyWrong": [],
+      "whyWrong": [
+        "Las tablas compartidas son de solo lectura para el receptor; MODIFY no satisface el acceso solicitado.",
+        "Copiar datos a una tabla local es innecesario y no conserva automáticamente la historia CDF del proveedor.",
+        "GRANT SELECT ON SHARE corresponde al acceso al share del proveedor por el destinatario, no al acceso del grupo a tablas del catálogo receptor.",
+        ""
+      ],
       "source": "https://docs.databricks.com/aws/en/ingestion/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1799,7 +2216,8 @@
       "reviewWarnings": [
         "El acceso a CDF compartido requiere que el proveedor comparta el historial (WITH HISTORY); habilitar CDF en origen no basta."
       ],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-069",
@@ -1817,7 +2235,12 @@
       ],
       "answer": "A",
       "explanation": "bundle generate pipeline recupera la configuración del pipeline existente como YAML y descarga los archivos referenciados al proyecto. Ese paso no vincula por sí solo el recurso generado con el recurso de producción. bundle deployment bind registra explícitamente esa asociación mediante la clave del recurso y el ID del pipeline, de forma que los despliegues posteriores lo actualicen. B, C y D omiten el vínculo y pueden crear un duplicado. La CLI actual también permite combinar generación y vinculación con --bind, aunque esa alternativa no aparece entre las opciones.",
-      "whyWrong": [],
+      "whyWrong": [
+        "",
+        "Recrear la configuración YAML no asocia automáticamente el recurso con el ID del pipeline original.",
+        "generate captura configuración, pero no sustituye el paso deployment bind previo al deploy.",
+        "Convertir JSON a YAML no registra el vínculo al pipeline existente, por lo que deploy puede crear otro."
+      ],
       "source": "https://docs.databricks.com/aws/en/dev-tools/bundles/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1825,7 +2248,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     },
     {
       "id": "EX2-070",
@@ -1843,7 +2267,12 @@
       ],
       "answer": "B",
       "explanation": "El panel Environment permite instalar una wheel almacenada en un volumen de Unity Catalog sin introducir %pip en el código. La ruta fija identifica la versión 2.3.0, y mantener Notebook Environment en la tarea hace que el trabajo use las mismas dependencias configuradas para las sesiones interactivas. Un entorno definido en el job sustituye al del notebook; no fusiona automáticamente ambos conjuntos, por lo que A es incorrecta. Las sesiones interactivas tampoco heredan el entorno del job, como afirma C. Serverless no admite los init scripts propuestos en D.",
-      "whyWrong": [],
+      "whyWrong": [
+        "El entorno de job sustituye al Notebook Environment; no se fusiona automáticamente con sus dependencias.",
+        "",
+        "Las sesiones interactivas no heredan automáticamente las dependencias configuradas para una tarea de job.",
+        "Los init scripts clásicos no son el mecanismo de dependencias compatible con notebooks serverless."
+      ],
       "source": "https://docs.databricks.com/aws/en/structured-streaming/",
       "difficulty": "hard",
       "type": "scenario",
@@ -1851,7 +2280,8 @@
       "sourceName": "databricks_70_preguntas.pdf",
       "reviewStatus": "respuesta_propuesta_pdf_sin_verificar",
       "reviewWarnings": [],
-      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial"
+      "sourceStatus": "Texto de pregunta y respuestas transcrito del PDF aportado; no verificado como publicación oficial",
+      "distractorReview": "Explicación editorial añadida; clave original conservada."
     }
   ]
 }
