@@ -1486,15 +1486,15 @@
         "The pipeline fails at the Gold table definition because a streaming table writes in append output mode, and Spark does not support an unbounded streaming aggregation in append mode.",
         "The pipeline runs successfully; the Gold table is created as a streaming table that incrementally updates the count per customer_id as new records arrive."
       ],
-      "answer": "C",
-      "explanation": "Una tabla de streaming escribe en modo append, y Spark no soporta una agregación de streaming sin límites (groupBy().count() sin watermark ni ventana) en append. Habría que definirla como vista materializada o usar watermark/ventana.",
+      "answer": "D",
+      "explanation": "En Lakeflow Pipelines, si la consulta no puede ejecutarse en append y su flujo es el único que escribe en la streaming table, se utiliza complete mode. El recuento por customer_id incorpora los nuevos datos y se publica el agregado completo. Esta regla específica de Lakeflow distingue el caso de Structured Streaming configurado explícitamente en append.",
       "whyWrong": [
-        "La declaración streaming no se transforma silenciosamente en vista materializada por una agregación.",
-        "El escenario no atribuye el fallo a modificaciones no append del origen; el problema es el agregado no acotado.",
-        "",
-        "El modo append no puede emitir actualizaciones de un agregado ilimitado por customer_id con esa definición."
+        "Lakeflow no necesita convertir la tabla en materialized view: puede mantener la streaming table con complete mode.",
+        "El filtro sobre una fuente de inserciones no convierte Silver en una fuente con commits de actualización o borrado.",
+        "La limitación de append existe, pero Lakeflow puede seleccionar complete cuando un único flujo escribe en la tabla. Por eso el fallo no es inevitable.",
+        ""
       ],
-      "source": "https://docs.databricks.com/aws/en/ldp/concepts/streaming-tables",
+      "source": "https://docs.databricks.com/aws/en/ldp/concepts/flows",
       "difficulty": "hard",
       "type": "scenario",
       "origin": "PDF aportado por el usuario",
@@ -1502,9 +1502,11 @@
       "sourceName": "preguntas Databricks Data Engineer Profesional.pdf",
       "note": "La solución se presenta como respuesta propuesta por el documento original, no certificada por Databricks.",
       "reviewWarnings": [
-        "La compatibilidad de agregaciones sin watermark en streaming tables requiere revisión técnica según operator/sink y el modelo declarativo. No considerar la respuesta del PDF confirmada sin ejecutarla en un entorno compatible."
+        "Clave corregida de C a D: la documentación de flows de Lakeflow describe el uso de complete mode en este supuesto. Coincide con EX2-014."
       ],
-      "distractorReview": "Explicación editorial añadida; clave original conservada."
+      "distractorReview": "Explicación editorial añadida; clave original conservada.",
+      "originalAnswer": "C",
+      "originalExplanation": "Una tabla de streaming escribe en modo append, y Spark no soporta una agregación de streaming sin límites (groupBy().count() sin watermark ni ventana) en append. Habría que definirla como vista materializada o usar watermark/ventana."
     },
     {
       "id": "PDF-050",
