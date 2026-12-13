@@ -1,4 +1,4 @@
-# Databricks Data Engineer Professional — Academia y simulador (v3.4)
+# Databricks Data Engineer Professional — Academia y simulador (v3.5)
 
 Curso y campus de estudio en español, basado en la **guía oficial Databricks Certified Data Engineer Professional del 9 de octubre de 2026**. No oficial ni afiliado a Databricks.
 
@@ -17,9 +17,9 @@ Si la dirección aún no responde, activa **Settings → Pages → Build and dep
 - Temario resumido anterior, buscador, tablas de referencia, glosario de 57 conceptos, comparaciones con Fabric y plan de 10 semanas.
 - Progreso por objetivo (pendiente, en estudio, dominado), marcadores, notas, cronómetro, tema claro/oscuro y diseño para móvil.
 - Importación/exportación de progreso JSON. Al actualizar, se mantiene la clave original de `localStorage`.
-- **Simulador Professional v3.4:** 337 preguntas únicas en seis bancos: 60 originales revisadas, 45 avanzadas, 25 de refuerzo, 67 del primer PDF y 70 del segundo PDF. Selector adicional «Preguntas de examen» con las 207 de ambos documentos.
+- **Simulador Professional v3.5:** 337 registros en seis bancos: 60 originales revisadas, 45 avanzadas, 25 de refuerzo, 67 del primer PDF, 70 del segundo y 70 del tercero. Selector adicional «Preguntas de examen» con las 207 de los tres documentos.
 
-## Simulador Professional v3.4 — 337 preguntas
+## Simulador Professional v3.5 — 337 preguntas
 
 [**Abrir simulador interactivo**](https://thehavoc10.github.io/databricks-data-engineer-professional-simulator/#/simulator)
 
@@ -38,7 +38,7 @@ Además quedan separadas las **196 preguntas históricas de 2025** de [kengio](q
 ### Lo que permite hacer
 
 - Modo **estudio** por banco o bloque, con corrección inmediata, explicaciones, marcadores y notas de progreso. Incluye «Preguntas de examen · 207», que mezcla **solo los tres PDF** y permite leerlas todas.
-- Modo **examen** sin respuestas visibles hasta finalizar, seleccionando **hasta 60 preguntas / 120 minutos** o **todas las preguntas del banco elegido** (2 minutos por pregunta). Si eliges «Preguntas de examen» y «Todas», serán 207 preguntas / 274 minutos.
+- Modo **examen** sin respuestas visibles hasta finalizar, seleccionando **hasta 60 preguntas / 120 minutos** o **todas las preguntas del banco elegido** (2 minutos por pregunta). Si eliges «Preguntas de examen» y «Todas», serán 207 preguntas / 414 minutos.
 - Selección múltiple con 4 o 5 opciones. Hay **54 preguntas de dos respuestas correctas**: 15 en el banco original revisado, 7 del PDF anterior, 10 del segundo PDF, 7 en el banco avanzado y 5 en el refuerzo. No se concede acierto parcial: deben coincidir todas las letras.
 - Corrección por bloque, enlaces directos a las lecciones, historial local, mosaico de preguntas, tema claro/oscuro y diseño móvil.
 - Atajos A–E / 1–5 para elegir, Enter para comprobar durante estudio, flechas para navegar y F para marcar.
@@ -88,7 +88,7 @@ quiz/advanced/01.json ... 03.json    45 preguntas avanzadas anteriores
 quiz/advanced/04.json ... 05.json    25 preguntas originales de refuerzo
 quiz/pdf-aportado.json               67 preguntas del primer PDF
 quiz/examen-2026-70.json             70 preguntas del segundo PDF
-quiz/simulator-v3.js                 Motor con selección múltiple, 5 bancos y selector de 207 preguntas de examen
+quiz/simulator-v3.js                 Motor con selección múltiple, 6 bancos y selector de 207 preguntas de examen
 quiz/original.css                    Estilos del simulador
 quiz/validate_all.py                 QA de preguntas en CI
 ```
@@ -159,3 +159,6 @@ El progreso, las notas y los marcadores se guardan en `localStorage` de **ese na
 
 ### Examen 3 (13/12/2026)
 70 preguntas importadas del PDF corregido, identificadores EX3-001 a EX3-070. Se conserva el solucionario y los matices del documento, sin validación técnica adicional. Disponible individualmente y en los bancos conjunto y combinado. El total de 337 registros no implica ausencia de preguntas de contenido repetido.
+
+### Explicaciones de distractores (v3.5, 13/12/2026)
+Las 207 preguntas de los tres exámenes incluyen 621 justificaciones individuales en español (una por cada alternativa incorrecta). Las 70 del Examen 3 incluyen también explicación de la solución. Se conservan los enunciados, opciones y matices originales. Se corrigió PDF-049 de C a D por contradicción con EX2-014 y EX3-063: Lakeflow puede utilizar complete mode cuando un único flujo escribe en la streaming table y la consulta no admite append. Se conserva originalAnswer y originalExplanation. Fuente: https://docs.databricks.com/aws/en/ldp/concepts/flows. Las justificaciones son editoriales; no equivalen a una clave oficial ni a una prueba individual de cada alternativa en un workspace. El validador CI exige ahora una explicación para cada distractor de los seis bancos.
