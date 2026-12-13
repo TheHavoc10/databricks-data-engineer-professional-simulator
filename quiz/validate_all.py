@@ -35,14 +35,13 @@ for source, category in bases:
         assert len(q["stem"]) > 50, (key, "stem")
         assert len(q["explanation"]) > 20, (key, "explanation")
         assert q["source"].startswith("https://"), (key, "source link")
-        if category not in ("pdf", "pdf2", "pdf3"):
-            rationale = q["whyWrong"]
-            assert len(rationale) == len(q["options"]), (key, "distractor rationales")
-            for idx, item in enumerate(rationale):
-                if "ABCDE"[idx] in answer:
-                    assert item == "", (key, "correct rationale must be empty")
-                else:
-                    assert len(item) > 18, (key, "incomplete distractor rationale")
+        rationale = q["whyWrong"]
+        assert len(rationale) == len(q["options"]), (key, "distractor rationales")
+        for idx, item in enumerate(rationale):
+            if "ABCDE"[idx] in answer:
+                assert item == "", (key, "correct rationale must be empty")
+            else:
+                assert isinstance(item, str) and len(item.strip()) > 18, (key, "incomplete distractor rationale")
         actual[category] += 1
         all_q.append(q)
 assert len(all_q) == 337, len(all_q)
@@ -66,6 +65,8 @@ assert len(pdf3) == 70
 assert {q["sourceNumber"] for q in pdf3} == set(range(1,71))
 assert sum(len(q["answer"]) == 2 for q in pdf3) == 10
 assert len({q["id"] for q in all_q}) == len(all_q)
+assert sum(bool(r) for q in pdf + pdf2 + pdf3 for r in q["whyWrong"]) == 621
+assert next(q for q in pdf if q["id"] == "PDF-049")["answer"] == "D"
 print(f"OK: {len(all_q)} preguntas, {dict(actual)} bancos, "
       f"{sum(len(q['answer']) > 1 for q in all_q)} múltiples, "
       f"{len(set(q['objective'] for q in all_q))} objetivos.")
