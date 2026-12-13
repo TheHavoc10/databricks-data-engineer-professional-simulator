@@ -1,4 +1,4 @@
-# Databricks Data Engineer Professional — Academia y simulador (v3.3)
+# Databricks Data Engineer Professional — Academia y simulador (v3.4)
 
 Curso y campus de estudio en español, basado en la **guía oficial Databricks Certified Data Engineer Professional del 9 de octubre de 2026**. No oficial ni afiliado a Databricks.
 
@@ -17,9 +17,9 @@ Si la dirección aún no responde, activa **Settings → Pages → Build and dep
 - Temario resumido anterior, buscador, tablas de referencia, glosario de 57 conceptos, comparaciones con Fabric y plan de 10 semanas.
 - Progreso por objetivo (pendiente, en estudio, dominado), marcadores, notas, cronómetro, tema claro/oscuro y diseño para móvil.
 - Importación/exportación de progreso JSON. Al actualizar, se mantiene la clave original de `localStorage`.
-- **Simulador Professional v3.3:** 267 preguntas únicas en cinco bancos: 60 originales revisadas, 45 avanzadas, 25 de refuerzo, 67 del primer PDF y 70 del segundo PDF. Selector adicional «Preguntas de examen» con las 137 de ambos documentos.
+- **Simulador Professional v3.4:** 337 preguntas únicas en seis bancos: 60 originales revisadas, 45 avanzadas, 25 de refuerzo, 67 del primer PDF y 70 del segundo PDF. Selector adicional «Preguntas de examen» con las 207 de ambos documentos.
 
-## Simulador Professional v3.3 — 267 preguntas
+## Simulador Professional v3.4 — 337 preguntas
 
 [**Abrir simulador interactivo**](https://thehavoc10.github.io/databricks-data-engineer-professional-simulator/#/simulator)
 
@@ -30,15 +30,16 @@ Si la dirección aún no responde, activa **Settings → Pages → Build and dep
 | Refuerzo de diciembre | 25 | Preguntas nuevas, no copiadas, para entrenar los matices que aparecen en el segundo PDF | Originales con distractores razonados y enlace a documentación |
 | PDF compañero 1 | 67 | Transcripción estructurada del primer documento aportado | **Respuestas del documento, con 7 advertencias técnicas** |
 | PDF compañero 2 | 70 | Transcripción del segundo documento, manteniendo opciones, enunciados, respuesta y explicaciones | **Respuestas del documento, con 9 advertencias técnicas** |
-| **Total de preguntas únicas** | **267** | | |
+| PDF examen 3 | 70 | Documento corregido aportado el 13/12/2026 | Respuestas propuestas, 10 múltiples y 9 matices técnicos |
+| **Total de preguntas únicas** | **337** | | |
 
 Además quedan separadas las **196 preguntas históricas de 2025** de [kengio](quiz/INVENTARIO.md), bajo licencia MIT.
 
 ### Lo que permite hacer
 
-- Modo **estudio** por banco o bloque, con corrección inmediata, explicaciones, marcadores y notas de progreso. Incluye «Preguntas de examen · 137», que mezcla **solo los dos PDF** y permite leerlas todas.
-- Modo **examen** sin respuestas visibles hasta finalizar, seleccionando **hasta 60 preguntas / 120 minutos** o **todas las preguntas del banco elegido** (2 minutos por pregunta). Si eliges «Preguntas de examen» y «Todas», serán 137 preguntas / 274 minutos.
-- Selección múltiple con 4 o 5 opciones. Hay **44 preguntas de dos respuestas correctas**: 15 en el banco original revisado, 7 del PDF anterior, 10 del segundo PDF, 7 en el banco avanzado y 5 en el refuerzo. No se concede acierto parcial: deben coincidir todas las letras.
+- Modo **estudio** por banco o bloque, con corrección inmediata, explicaciones, marcadores y notas de progreso. Incluye «Preguntas de examen · 207», que mezcla **solo los tres PDF** y permite leerlas todas.
+- Modo **examen** sin respuestas visibles hasta finalizar, seleccionando **hasta 60 preguntas / 120 minutos** o **todas las preguntas del banco elegido** (2 minutos por pregunta). Si eliges «Preguntas de examen» y «Todas», serán 207 preguntas / 274 minutos.
+- Selección múltiple con 4 o 5 opciones. Hay **54 preguntas de dos respuestas correctas**: 15 en el banco original revisado, 7 del PDF anterior, 10 del segundo PDF, 7 en el banco avanzado y 5 en el refuerzo. No se concede acierto parcial: deben coincidir todas las letras.
 - Corrección por bloque, enlaces directos a las lecciones, historial local, mosaico de preguntas, tema claro/oscuro y diseño móvil.
 - Atajos A–E / 1–5 para elegir, Enter para comprobar durante estudio, flechas para navegar y F para marcar.
 
@@ -61,7 +62,7 @@ La fuente es un documento aportado por el usuario y atribuido por un examinado a
 
 Hay **9 advertencias de revisión**: números 8 (borrados CDC y eventos tardíos), 17 (VACUUM con retención cero), 20 (AQE y shuffle), 42 (conexión federada), 49 (helper y errores), 55 (texto descolocado por maquetación), 58 (grants para máscara), 67 (en el propio PDF la alternativa B es la continuación tipográfica de A) y 68 (historial compartido para CDF). Para la pregunta 67 se ha conservado la opción B exactamente como se presenta, aun estando mal maquetada.
 
-Se puede seleccionar «**Preguntas de examen**» para practicar **solo los 137 enunciados de ambos PDF**, o mezclar las 267 preguntas únicas con «Combinado». Las 25 preguntas de refuerzo sintéticas creadas a partir de conceptos del segundo documento siguen en el banco **Refuerzo sintético**, separadas de los PDF.
+Se puede seleccionar «**Preguntas de examen**» para practicar **solo los 207 enunciados de los tres PDF**, o mezclar las 337 preguntas únicas con «Combinado». Las 25 preguntas de refuerzo sintéticas creadas a partir de conceptos del segundo documento siguen en el banco **Refuerzo sintético**, separadas de los PDF.
 
 **Nota de publicación:** el repositorio de GitHub es público y ahora contiene también las preguntas del segundo PDF, porque el usuario solicitó integrarlas literalmente en el simulador compartido. El repositorio no incluye el binario PDF original.
 
@@ -77,7 +78,7 @@ El estado se guarda en `localStorage` con la clave existente `de-pro-original-ex
 
 ### Validaciones automatizadas
 
-El workflow de GitHub Pages ejecuta `quiz/validate_questions.py` para los 60 escenarios (45 objetivos, 15 multi y código en todos) y `quiz/validate_all.py` para los 267 registros, las 44 preguntas de selección múltiple y las 7 alertas de revisión del PDF. También comprueba la sintaxis del motor JavaScript antes de publicar.
+El workflow de GitHub Pages ejecuta `quiz/validate_questions.py` para los 60 escenarios (45 objetivos, 15 multi y código en todos) y `quiz/validate_all.py` para los 337 registros, las 54 preguntas de selección múltiple y las 7 alertas de revisión del PDF. También comprueba la sintaxis del motor JavaScript antes de publicar.
 
 ### Estructura nueva
 
@@ -87,7 +88,7 @@ quiz/advanced/01.json ... 03.json    45 preguntas avanzadas anteriores
 quiz/advanced/04.json ... 05.json    25 preguntas originales de refuerzo
 quiz/pdf-aportado.json               67 preguntas del primer PDF
 quiz/examen-2026-70.json             70 preguntas del segundo PDF
-quiz/simulator-v3.js                 Motor con selección múltiple, 5 bancos y selector de 137 preguntas de examen
+quiz/simulator-v3.js                 Motor con selección múltiple, 5 bancos y selector de 207 preguntas de examen
 quiz/original.css                    Estilos del simulador
 quiz/validate_all.py                 QA de preguntas en CI
 ```
@@ -155,3 +156,6 @@ El progreso, las notas y los marcadores se guardan en `localStorage` de **ese na
 - Revisión técnica continua a medida que cambian las funcionalidades de Databricks y la guía del examen.
 - Más preguntas originales, especialmente código de Lakeflow, Lakeflow Connect, Iceberg, ABAC y troubleshooting.
 - Estadísticas por objetivo y exportación/importación específica del historial del simulador.
+
+### Examen 3 (13/12/2026)
+70 preguntas importadas del PDF corregido, identificadores EX3-001 a EX3-070. Se conserva el solucionario y los matices del documento, sin validación técnica adicional. Disponible individualmente y en los bancos conjunto y combinado. El total de 337 registros no implica ausencia de preguntas de contenido repetido.
